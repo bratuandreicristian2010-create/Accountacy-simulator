@@ -1,0 +1,2584 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Contabil Saga">
+  <title>Contabil Saga: De la Stagiar la Expert ANAF</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f1ea;
+      background-image: radial-gradient(#d8d2c5 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .font-receipt {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Hârtie termică realistă pentru bonuri și rapoarte Z */
+    .receipt-paper {
+      position: relative;
+      background: linear-gradient(180deg, #ffffff 0%, #fcfbf7 100%);
+      box-shadow: 0 20px 38px -12px rgba(15, 23, 42, 0.18), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Hârtie A4 ușor albăstruie/albă pentru Facturi Fiscale */
+    .invoice-paper {
+      position: relative;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #cbd5e1;
+      border-top: 6px solid #4f46e5;
+      box-shadow: 0 20px 38px -12px rgba(15, 23, 42, 0.16);
+    }
+
+    .receipt-edge-top,
+    .receipt-edge-bottom {
+      height: 12px;
+      width: 100%;
+      background-repeat: repeat-x;
+      background-size: 16px 12px;
+    }
+
+    .receipt-edge-top {
+      background-image: radial-gradient(circle at 8px 0px, transparent 6px, #ffffff 6.5px);
+    }
+
+    .receipt-edge-bottom {
+      background-image: radial-gradient(circle at 8px 12px, transparent 6px, #fcfbf7 6.5px);
+    }
+
+    .receipt-texture {
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.012) 0px,
+        rgba(0, 0, 0, 0.012) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Subliniere tip marker fluorescent */
+    .quick-highlight-yellow {
+      background: linear-gradient(104deg, rgba(250, 204, 21, 0) 0.9%, rgba(250, 204, 21, 0.9) 2.4%, rgba(250, 204, 21, 0.55) 5.8%, rgba(250, 204, 21, 0.8) 93%, rgba(250, 204, 21, 0.3) 98%, rgba(250, 204, 21, 0) 100%);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    .quick-highlight-green {
+      background: linear-gradient(104deg, rgba(74, 222, 128, 0) 0.9%, rgba(74, 222, 128, 0.85) 2.4%, rgba(74, 222, 128, 0.5) 5.8%, rgba(74, 222, 128, 0.75) 93%, rgba(74, 222, 128, 0.3) 98%, rgba(74, 222, 128, 0) 100%);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    .quick-highlight-pink {
+      background: linear-gradient(104deg, rgba(244, 114, 182, 0) 0.9%, rgba(244, 114, 182, 0.8) 2.4%, rgba(244, 114, 182, 0.45) 5.8%, rgba(244, 114, 182, 0.7) 93%, rgba(244, 114, 182, 0.25) 98%, rgba(244, 114, 182, 0) 100%);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    /* Animație ștampilă */
+    @keyframes stampDrop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(2.5) rotate(-24deg);
+      }
+      65% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.92) rotate(-11deg);
+      }
+      100% {
+        opacity: 0.94;
+        transform: translate(-50%, -50%) scale(1) rotate(-13deg);
+      }
+    }
+
+    .stamp-anim {
+      animation: stampDrop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Animație pop-up combo XP */
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translateY(8px) scale(0.9); }
+      20% { opacity: 1; transform: translateY(0) scale(1.05); }
+      80% { opacity: 1; transform: translateY(-10px) scale(1); }
+      100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+    }
+
+    .xp-toast {
+      animation: floatUpFade 1.4s ease-out forwards;
+    }
+
+    .marker-canvas {
+      cursor: crosshair;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- HEADER BIROU & CARIERĂ -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo & Titlu -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-indigo-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-inner">
+          S
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight">Contabil Saga</h1>
+            <span class="hidden sm:inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
+              Carieră & ANAF
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400">De la Stagiar la Expert Contabil</p>
+        </div>
+      </div>
+
+      <!-- Comutator Mod Joc: Carieră Saga vs Mod Liber -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <button id="tab-saga" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition flex items-center gap-1.5">
+            <span>🏆</span>
+            <span>Carieră Saga</span>
+          </button>
+          <button id="tab-free" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5">
+            <span>♾️</span>
+            <span>Mod Liber</span>
+          </button>
+        </div>
+        <button id="btn-replay-saga" type="button" title="Regenerează toată povestea cu numere și sume noi" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 transition flex items-center gap-1">
+          <span>🔄</span>
+          <span class="hidden sm:inline">Rejoacă Saga (numere noi)</span>
+          <span class="sm:hidden">Reset</span>
+        </button>
+        <button id="btn-install-app" type="button" title="Instalează jocul ca aplicație pe telefon sau PC" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 transition flex items-center gap-1">
+          <span>📲</span>
+          <span>Instalează App</span>
+        </button>
+        <button id="btn-download-html" type="button" title="Descarcă jocul ca fișier HTML pe dispozitiv" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/40 transition flex items-center gap-1">
+          <span>⬇️</span>
+          <span>Descarcă Fișier</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BARA DE STATUS CARIERĂ (Rang, Salariu, Serie, XP, Ghid) -->
+    <div class="bg-slate-950/70 border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+          <div>
+            <span class="text-slate-400">Funcție:</span>
+            <span id="rank-label" class="font-extrabold text-amber-300 ml-1">Stagiar Contabil</span>
+          </div>
+          <div>
+            <span class="text-slate-400">Salariu:</span>
+            <span id="salary-label" class="font-receipt font-bold text-emerald-400 ml-1">0 LEI</span>
+          </div>
+          <div>
+            <span class="text-slate-400">Serie:</span>
+            <span id="streak-label" class="font-bold text-orange-400 ml-1">🔥 0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="w-20 sm:w-28 h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="xp-bar" class="h-full bg-gradient-to-r from-emerald-400 to-indigo-400 transition-all duration-300" style="width: 12%"></div>
+            </div>
+            <span id="xp-text" class="font-receipt font-bold text-indigo-300">0 XP</span>
+          </div>
+        </div>
+
+        <button id="btn-help" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 font-semibold transition">
+          📘 Reguli Contabile
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONȚINUT PRINCIPAL -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 flex-1 space-y-5">
+
+    <!-- HARTA CAPITOLELOR SAGA -->
+    <section id="saga-map-section" class="bg-white border border-stone-200 rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">🗺️ Harta Carierei Contabile</h2>
+        <span id="chapter-progress-text" class="text-xs font-bold text-indigo-600">Capitolul 1 din 5</span>
+      </div>
+      <div id="chapters-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+    </section>
+
+    <!-- DIALOG ȘEF / CLIENT + SELECTOR DOCUMENTE -->
+    <section class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div id="boss-avatar" class="w-11 h-11 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center text-2xl shrink-0">
+            ☕
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="boss-name" class="font-extrabold text-slate-900 text-sm">Radu — Patron Cafenea</span>
+              <span id="chapter-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Capitolul 1
+              </span>
+            </div>
+            <p id="boss-dialogue" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+              „Bine ai venit la prima ta zi ca stagiar!”
+            </p>
+          </div>
+        </div>
+
+        <!-- Timer ANAF (Capitolul 5) -->
+        <div id="anaf-timer-box" class="hidden shrink-0 bg-rose-600 text-white px-4 py-2 rounded-xl text-center shadow">
+          <div class="text-[10px] font-bold uppercase tracking-wider opacity-90">Timp Control ANAF</div>
+          <div id="anaf-timer-display" class="font-receipt font-black text-xl">03:00</div>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div id="doc-selector" class="flex flex-wrap items-center gap-2"></div>
+        <button id="btn-generate-free" type="button" class="hidden px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+          ✨ Document nou aleatoriu
+        </button>
+      </div>
+    </section>
+
+    <!-- GHID RAPID CONTABIL (pliabil) -->
+    <div id="help-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 text-sm text-slate-700 shadow-sm">
+      <div class="flex items-start justify-between gap-4">
+        <div class="space-y-2.5 w-full">
+          <h3 class="font-bold text-amber-950 text-base flex items-center gap-2">
+            <span>📘</span> Regulile de aur ale unui Contabil în România
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white p-3 rounded-xl border border-amber-200/70">
+              <div class="font-bold text-slate-900 text-xs mb-1">1. Ce este Raportul Z?</div>
+              <p class="text-xs text-slate-600">Închiderea zilnică a casei de marcat. Are un număr unic (ex: <strong>Z: 0142</strong>) și adună toate bonurile din ziua respectivă.</p>
+            </div>
+            <div class="bg-white p-3 rounded-xl border border-amber-200/70">
+              <div class="font-bold text-slate-900 text-xs mb-1">2. Deductibil vs. Nedeductibil</div>
+              <p class="text-xs text-slate-600">Cheltuielile pentru firmă (papetărie, piese auto, software) sunt <strong>Deductibile</strong>. Cumpărăturile personale (console jocuri, haine vacanță) sunt <strong>Nedeductibile</strong>!</p>
+            </div>
+            <div class="bg-white p-3 rounded-xl border border-amber-200/70">
+              <div class="font-bold text-slate-900 text-xs mb-1">3. Reconcilierea Casei</div>
+              <p class="text-xs text-slate-600">La final de zi, suma produselor de pe Raportul Z trebuie să bată la ban cu <strong>Totalul Z</strong>. Dacă există diferență, documentul se <strong>Respinge pentru eroare</strong>.</p>
+            </div>
+            <div class="bg-white p-3 rounded-xl border border-amber-200/70">
+              <div class="font-bold text-slate-900 text-xs mb-1">4. Controlul ANAF</div>
+              <p class="text-xs text-slate-600">Un document fără <strong>CUI/CIF</strong> valid sau cu dată greșită/imposibilă este neconform și trebuie <strong>Respins</strong> imediat!</p>
+            </div>
+          </div>
+        </div>
+        <button id="btn-close-help" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-lg leading-none p-1">✕</button>
+      </div>
+    </div>
+
+    <!-- ZONA DE LUCRU: STÂNGA (DOCUMENT + MARKER) | DREAPTA (REGISTRU CONTABIL) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- COLOANA STÂNGA: Documentul Fiscal și Trusa de Markere -->
+      <section class="lg:col-span-6 flex flex-col items-center relative">
+
+        <!-- Toast plutitor pentru Combo XP -->
+        <div id="xp-toast-container" class="pointer-events-none fixed top-20 right-6 z-50 space-y-2"></div>
+
+        <!-- Trusa de Markere -->
+        <div class="w-full max-w-md bg-white border border-stone-200 rounded-2xl p-3 mb-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Marker:</span>
+            <button type="button" data-color="rgba(250, 204, 21, 0.45)" data-quick="quick-highlight-yellow" class="marker-btn w-8 h-8 rounded-full bg-yellow-300 border-2 border-slate-900 shadow-sm flex items-center justify-center transition transform scale-110" title="Marker Galben">
+              <span class="text-xs">🖍️</span>
+            </button>
+            <button type="button" data-color="rgba(74, 222, 128, 0.45)" data-quick="quick-highlight-green" class="marker-btn w-8 h-8 rounded-full bg-emerald-300 border-2 border-transparent hover:border-slate-400 shadow-sm transition" title="Marker Verde">
+            </button>
+            <button type="button" data-color="rgba(244, 114, 182, 0.45)" data-quick="quick-highlight-pink" class="marker-btn w-8 h-8 rounded-full bg-pink-300 border-2 border-transparent hover:border-slate-400 shadow-sm transition" title="Marker Roz">
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="highlight-bonus-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
+              Subliniate: 0/4 chei
+            </span>
+            <button id="btn-clear-marker" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+              Curăță
+            </button>
+          </div>
+        </div>
+
+        <p class="text-[11px] sm:text-xs text-slate-500 mb-3 text-center max-w-md">
+          Trage cu markerul peste hârtie sau <strong>dă clic direct</strong> pe <span class="underline decoration-amber-400 decoration-2">CUI</span>, <span class="underline decoration-amber-400 decoration-2">Total</span>, <span class="underline decoration-amber-400 decoration-2">Data</span> și <span class="underline decoration-amber-400 decoration-2">Nr. Z / Factură</span>!
+        </p>
+
+        <!-- Container Document (Bon / Raport Z / Factură) -->
+        <div id="paper-wrapper" class="w-full max-w-md select-none">
+          <div id="edge-top" class="receipt-edge-top"></div>
+
+          <div id="receipt-container" class="receipt-paper receipt-texture px-5 sm:px-6 py-5 text-slate-800 font-receipt text-xs sm:text-[13px] leading-relaxed relative overflow-hidden">
+
+            <!-- Canvas transparent pentru desenat liber cu markerul -->
+            <canvas id="marker-canvas" class="marker-canvas absolute inset-0 w-full h-full z-10 pointer-events-auto"></canvas>
+
+            <!-- Ștampilă ÎNREGISTRAT / RESPINS -->
+            <div id="stamp-overlay" class="hidden pointer-events-none absolute top-1/2 left-1/2 z-30 border-4 px-5 py-2 rounded-xl font-sans font-black text-2xl sm:text-3xl tracking-widest uppercase bg-white/90 shadow-lg">
+              ÎNREGISTRAT
+            </div>
+
+            <!-- Conținut Document -->
+            <div class="relative z-0 space-y-3">
+              <!-- Antet Emitent -->
+              <div class="text-center border-b border-dashed border-slate-300 pb-3">
+                <div id="r-company" class="font-bold text-sm sm:text-base tracking-wide text-slate-900">SC BOABA DE AUR SRL</div>
+                <div class="text-[11px] text-slate-600 mt-0.5">
+                  CIF/CUI:
+                  <span id="key-cui" data-key="cui" class="relative z-20 cursor-pointer font-bold text-slate-800 transition rounded px-1 hover:ring-2 hover:ring-amber-400" title="Clic pentru a sublinia CUI-ul">
+                    RO34891204
+                  </span>
+                  <span id="r-reg"> | J40/5120/2020</span>
+                </div>
+                <div id="r-address" class="text-[11px] text-slate-500">Str. Lipscani Nr. 24, București</div>
+                <div id="r-doc-type" class="mt-2 inline-block px-2.5 py-0.5 bg-slate-900 text-white font-bold text-[11px] tracking-widest uppercase">
+                  BON FISCAL
+                </div>
+              </div>
+
+              <!-- Client (vizibil doar la Facturi Fiscale în Capitolul 3+) -->
+              <div id="r-client-box" class="hidden bg-indigo-50/70 border border-indigo-200/80 rounded-lg p-2.5 text-[11px]">
+                <div class="font-bold text-indigo-950 uppercase">Cumpărător / Client:</div>
+                <div id="r-client-name" class="font-bold text-slate-800">SC PIXELWAVE MARKETING SRL</div>
+                <div id="r-client-cui" class="text-slate-600">CUI: RO40192833 • București</div>
+              </div>
+
+              <!-- Lista Produse / Servicii -->
+              <div id="r-items" class="space-y-1.5 border-b border-dashed border-slate-300 pb-3">
+                <!-- Populat din JS -->
+              </div>
+
+              <!-- Notă specială pentru Reconciliere Casă (Capitolul 4) -->
+              <div id="r-reconciliation-note" class="hidden bg-amber-50 border border-amber-300 rounded-lg p-2.5 text-[11px] text-amber-950">
+                <!-- Populat din JS la Capitolul 4 -->
+              </div>
+
+              <!-- Totaluri și TVA -->
+              <div class="space-y-1.5 border-b border-dashed border-slate-300 pb-3">
+                <div class="flex justify-between items-center text-sm sm:text-base font-bold text-slate-900">
+                  <span>TOTAL DE PLATĂ</span>
+                  <span id="key-total" data-key="total" class="relative z-20 cursor-pointer transition rounded px-1 hover:ring-2 hover:ring-amber-400" title="Clic pentru a sublinia Totalul">
+                    42,00 LEI
+                  </span>
+                </div>
+
+                <div id="r-vat-breakdown" class="text-[11px] text-slate-600 space-y-0.5 pt-1">
+                  <!-- Populat din JS -->
+                </div>
+
+                <div class="flex justify-between text-xs pt-1 text-slate-700">
+                  <span>MODALITATE PLATĂ:</span>
+                  <span id="r-payment" class="font-bold">NUMERAR</span>
+                </div>
+              </div>
+
+              <!-- Date Fiscale: Data, Ora, Nr Bon, Nr Raport Z / Factură -->
+              <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-600">DATA / ORA:</span>
+                  <span class="font-bold text-slate-900">
+                    <span id="key-date" data-key="date" class="relative z-20 cursor-pointer transition rounded px-1 hover:ring-2 hover:ring-amber-400" title="Clic pentru a sublinia Data">03.12.2026</span>
+                    <span id="r-time" class="text-slate-600 font-normal">08:45</span>
+                  </span>
+                </div>
+
+                <div class="flex justify-between items-center">
+                  <span id="r-secondary-label" class="text-slate-600">NR. BON FISCAL:</span>
+                  <span id="r-bon-nr" class="font-bold text-slate-800">0012</span>
+                </div>
+
+                <div class="flex justify-between items-center bg-slate-100/90 px-2.5 py-1.5 rounded border border-slate-200">
+                  <span id="r-z-label" class="font-bold text-slate-700">NR. RAPORT Z:</span>
+                  <span id="key-z" data-key="z" class="relative z-20 cursor-pointer font-bold text-sm text-slate-900 transition rounded px-1.5 hover:ring-2 hover:ring-amber-400" title="Clic pentru a sublinia Numărul Z / Factură">
+                    0104
+                  </span>
+                </div>
+
+                <div class="text-center text-[10px] text-slate-400 pt-2 tracking-widest">
+                  AMEF: <span id="r-amef">DB00948210</span> • CONTABIL SAGA EDU
+                </div>
+                <!-- Cod de bare tipărit dinamic -->
+                <div id="r-barcode" class="pt-1 flex flex-col items-center opacity-80">
+                  <div class="h-7 w-48 bg-[repeating-linear-gradient(90deg,#1e293b_0px,#1e293b_2px,transparent_2px,transparent_4px,#1e293b_4px,#1e293b_5px,transparent_5px,transparent_8px)]"></div>
+                  <span id="r-barcode-text" class="text-[9px] tracking-[0.25em] text-slate-500 mt-0.5">5941234009821</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="edge-bottom" class="receipt-edge-bottom"></div>
+        </div>
+      </section>
+
+      <!-- COLOANA DREAPTĂ: Formular Operare Contabilă -->
+      <section class="lg:col-span-6 space-y-5">
+        <div class="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Fișă de Operare Contabilă</span>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">Înregistrare & Audit Document</h2>
+            </div>
+            <span id="doc-status-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+              De verificat
+            </span>
+          </div>
+
+          <form id="accounting-form" class="space-y-4" novalidate>
+            <!-- Rând 1: Data și Număr Z / Factură -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="input-date" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Data documentului *
+                </label>
+                <input
+                  type="text"
+                  id="input-date"
+                  placeholder="ZZ.LL.AAAA"
+                  autocomplete="off"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-receipt text-sm transition"
+                >
+              </div>
+
+              <div>
+                <label for="input-z" id="label-input-z" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Număr Raport Z / Factură *
+                </label>
+                <input
+                  type="text"
+                  id="input-z"
+                  placeholder="ex: 0104"
+                  autocomplete="off"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-receipt text-sm transition"
+                >
+              </div>
+            </div>
+
+            <!-- Rând 2: Valoare Totală și Cotă TVA -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="input-total" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Valoare Totală (LEI) *
+                </label>
+                <div class="relative">
+                  <input
+                    type="text"
+                    id="input-total"
+                    placeholder="ex: 42,00"
+                    autocomplete="off"
+                    class="w-full pl-3.5 pr-12 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-receipt text-sm font-bold transition"
+                  >
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">LEI</span>
+                </div>
+              </div>
+
+              <div>
+                <label for="input-vat" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Cotă TVA
+                </label>
+                <select
+                  id="input-vat"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium transition"
+                >
+                  <option value="19%">19% (Cotă standard)</option>
+                  <option value="9%">9% (Alimente / HORECA)</option>
+                  <option value="Mixt (19% + 9%)">Mixt (19% + 9%)</option>
+                  <option value="0% / Neplătitor">0% / Neplătitor TVA</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Rând 3: Modalitate Plată -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Modalitate de plată / decontare
+              </label>
+              <div class="grid grid-cols-3 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="payment-type" value="NUMERAR" class="peer sr-only" checked>
+                  <div class="text-center py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 transition">
+                    💵 Numerar
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="payment-type" value="CARD BANCAR" class="peer sr-only">
+                  <div class="text-center py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 transition">
+                    💳 Card
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="payment-type" value="ORDIN DE PLATA" class="peer sr-only">
+                  <div class="text-center py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 transition">
+                    🏦 Transfer / OP
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Rând 4: Decizie Contabilă / Deductibilitate (esențial în Capitolele 3, 4 și 5!) -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Decizie Contabilă & Fiscală *
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="audit-decision" value="DEDUCTIBIL" class="peer sr-only" checked>
+                  <div class="text-center py-2.5 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-800 transition">
+                    ✅ Deductibil (Valid)
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="audit-decision" value="NEDEDUCTIBIL" class="peer sr-only">
+                  <div class="text-center py-2.5 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-800 transition">
+                    ⚠️ Nedeductibil
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="audit-decision" value="RESPINS" class="peer sr-only">
+                  <div class="text-center py-2.5 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-800 transition">
+                    🚫 Respins (Eroare/Fals)
+                  </div>
+                </label>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">
+                Alege <strong>Nedeductibil</strong> pentru cheltuieli personale și <strong>Respins</strong> dacă lipsesc date fiscale (CUI) sau nu bate casa!
+              </p>
+            </div>
+
+            <!-- Mesaj de feedback la validare -->
+            <div id="feedback-box" class="hidden rounded-xl p-3.5 text-xs sm:text-sm font-medium border"></div>
+
+            <!-- Butoane Acțiune -->
+            <div class="pt-1 flex flex-wrap items-center gap-2.5">
+              <button
+                type="submit"
+                id="btn-submit"
+                class="flex-1 min-w-[180px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs sm:text-sm"
+              >
+                <span>✓</span>
+                <span>Validare & Înregistrare</span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-reject-doc"
+                class="bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 text-xs sm:text-sm"
+              >
+                <span>🚫</span>
+                <span>Respinge Documentul</span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-next-doc"
+                class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl transition text-xs sm:text-sm shadow-sm"
+              >
+                Următorul →
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Mini-Carduri Statistici Registru -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-white border border-stone-200 rounded-2xl p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold uppercase text-slate-400">Auditate</div>
+            <div id="stat-count" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+          </div>
+          <div class="bg-white border border-stone-200 rounded-2xl p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold uppercase text-slate-400">Rulaj Validat</div>
+            <div id="stat-total" class="text-base sm:text-xl font-extrabold text-emerald-600 mt-0.5">0,00 <span class="text-xs">LEI</span></div>
+          </div>
+          <div class="bg-white border border-stone-200 rounded-2xl p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold uppercase text-slate-400">Respinse / Blocate</div>
+            <div id="stat-rejected" class="text-xl sm:text-2xl font-extrabold text-rose-600 mt-0.5">0</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- REGISTRUL CONTABIL (JURNALUL DE OPERAȚIUNI) -->
+    <section class="bg-white border border-stone-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+        <div>
+          <h2 class="font-bold text-slate-900 text-base">📒 Registrul Contabil — Jurnal Operațiuni & Audit</h2>
+          <p class="text-xs text-slate-500">Evidența cronologică a tuturor documentelor procesate în cariera ta.</p>
+        </div>
+        <span class="text-xs font-semibold text-slate-600 bg-white px-3 py-1 rounded-lg border border-slate-200">
+          Monedă: RON (LEI)
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th class="py-3 px-4">Nr.</th>
+              <th class="py-3 px-4">Capitol</th>
+              <th class="py-3 px-4">Data</th>
+              <th class="py-3 px-4">Emitent / Furnizor</th>
+              <th class="py-3 px-4">Nr. Z / Doc</th>
+              <th class="py-3 px-4">Status Fiscal</th>
+              <th class="py-3 px-4 text-right">Valoare</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+            <tr id="empty-ledger-row">
+              <td colspan="7" class="py-8 px-4 text-center text-slate-400">
+                Registrul este gol. Subliniază datele de pe primul bon al Cafenelei „Boaba de Aur” și aplică ștampila!
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL PROMOVARE CAPITOL / DIPLOMĂ EXPERT ANAF -->
+  <div id="chapter-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-stone-200 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl text-center space-y-5 relative">
+      <div id="modal-icon" class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-amber-300 to-emerald-400 flex items-center justify-center text-4xl shadow-lg">
+        🎓
+      </div>
+      <div class="space-y-2">
+        <span id="modal-subtitle" class="text-xs font-extrabold uppercase tracking-widest text-indigo-600">
+          Capitol Finalizat!
+        </span>
+        <h3 id="modal-title" class="text-2xl font-black text-slate-900">
+          Ai fost promovat la Junior Contabil!
+        </h3>
+        <p id="modal-desc" class="text-sm text-slate-600 leading-relaxed">
+          Ai trecut cu brio prima ta zi la cafenea! Patronul Radu ți-a virat primul salariu, iar acum te așteaptă un post nou la Service-ul Auto TurboFix.
+        </p>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 grid grid-cols-2 gap-3 text-center">
+        <div>
+          <div class="text-[11px] uppercase font-bold text-slate-400">Bonus Salariu</div>
+          <div id="modal-salary-bonus" class="text-lg font-black text-emerald-600 font-receipt">+1.200 LEI</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase font-bold text-slate-400">Grad Nou</div>
+          <div id="modal-new-rank" class="text-lg font-black text-indigo-600">Junior Contabil</div>
+        </div>
+      </div>
+
+      <button id="btn-modal-continue" type="button" class="w-full py-3.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base shadow-md transition">
+        Continuă Cariera →
+      </button>
+      <button id="btn-modal-replay" type="button" class="hidden w-full py-2.5 px-6 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs sm:text-sm transition">
+        🔄 Rejoacă Saga (numere noi)
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL INSTRUCȚIUNI INSTALARE APLICAȚIE (PWA / APK) -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-stone-200 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-indigo-500 flex items-center justify-center text-slate-950 font-black text-lg">S</div>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base">Instalează Contabil Saga</h3>
+            <p class="text-xs text-slate-500">Rulează pe tot ecranul ca aplicație nativă</p>
+          </div>
+        </div>
+        <button id="btn-close-install" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-lg p-1">✕</button>
+      </div>
+
+      <div class="space-y-2.5 text-xs text-slate-600 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+        <div><strong class="text-slate-900">1. Descarcă fișierul:</strong> Salvează acest fișier ca <code>simulator_contabil.html</code> (sau <code>index.html</code>).</div>
+        <div><strong class="text-slate-900">2. Pe Android (Chrome):</strong> Deschide-l printr-un link web (ex. GitHub Pages / Netlify Drop), apasă pe meniul <strong>⋮</strong> → <strong>Adaugă pe ecranul de pornire / Instalează aplicația</strong>.</div>
+        <div><strong class="text-slate-900">3. Pe iPhone / iPad (Safari):</strong> Apasă pe <strong>Share (📤)</strong> → <strong>Add to Home Screen</strong>.</div>
+        <div><strong class="text-slate-900">4. Pentru fișier APK Android:</strong> Poți pune fișierul pe un link gratuit (Netlify Drop) și să generezi instant un <code>.apk</code> cu <strong>PWABuilder.com</strong>.</div>
+      </div>
+
+      <button id="btn-trigger-native-install" type="button" class="hidden w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow transition">
+        📲 Instalează acum pe dispozitiv
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. SINTETIZATOR AUDIO (Web Audio API - fără fișiere externe)
+    // =========================================================================
+    let audioCtx = null;
+    function playSound(type) {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === "marker") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === "stamp") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } else if (type === "levelup") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+            gain.gain.setValueAtTime(0.11, now + i * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.09);
+            osc.stop(now + i * 0.09 + 0.26);
+          });
+        } else if (type === "error") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(135, now + 0.2);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        }
+      } catch (err) {
+        // Ignoră dacă browserul blochează audio înainte de interacțiune
+      }
+    }
+
+    // =========================================================================
+    // 1. GENERATOR PROCEDURAL DE NUMERE, DATE, CUI-URI ȘI DOCUMENTE UNICE
+    // =========================================================================
+    const usedNumbersRegistry = new Set();
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function pickMultipleRandom(arr, count) {
+      const copy = [...arr];
+      const res = [];
+      while (res.length < count && copy.length > 0) {
+        const idx = Math.floor(Math.random() * copy.length);
+        res.push(copy.splice(idx, 1)[0]);
+      }
+      return res;
+    }
+
+    function generateUniqueRandomDate() {
+      const day = String(randInt(1, 28)).padStart(2, "0");
+      const month = String(randInt(1, 12)).padStart(2, "0");
+      const year = pickRandom(["2025", "2026"]);
+      return `${day}.${month}.${year}`;
+    }
+
+    function generateRandomTime() {
+      const h = String(randInt(8, 21)).padStart(2, "0");
+      const m = String(randInt(0, 59)).padStart(2, "0");
+      return `${h}:${m}`;
+    }
+
+    function generateUniqueZNumber() {
+      let z;
+      do {
+        z = String(randInt(101, 9899)).padStart(4, "0");
+      } while (usedNumbersRegistry.has(`Z-${z}`));
+      usedNumbersRegistry.add(`Z-${z}`);
+      return z;
+    }
+
+    function generateUniqueInvoiceNumber(prefix = "FAC") {
+      let inv;
+      do {
+        const yr = pickRandom(["2025", "2026"]);
+        const num = randInt(105, 998);
+        inv = `${prefix}-${yr}-${num}`;
+      } while (usedNumbersRegistry.has(inv));
+      usedNumbersRegistry.add(inv);
+      return inv;
+    }
+
+    function generateUniqueCUI() {
+      let cui;
+      do {
+        const digits = randInt(1000000, 49999999);
+        cui = `RO${digits}`;
+      } while (usedNumbersRegistry.has(cui));
+      usedNumbersRegistry.add(cui);
+      return cui;
+    }
+
+    function generateRandomReg() {
+      const county = pickRandom(["J40", "J12", "J22", "J35", "J08", "J13", "J23"]);
+      return ` | ${county}/${randInt(110, 9450)}/${randInt(2012, 2025)}`;
+    }
+
+    function generateRandomAMEF() {
+      return `DB${randInt(10000000, 99999999)}`;
+    }
+
+    function generateRandomBarcode() {
+      return `594${randInt(1000000000, 9999999999)}`;
+    }
+
+    function buildDynamicItems(pool, count, fixedVatRate = null) {
+      const selected = pickMultipleRandom(pool, count);
+      return selected.map((prod) => {
+        const qty = randInt(prod.minQty || 1, prod.maxQty || 4);
+        const rawUnit = prod.minPrice + Math.random() * (prod.maxPrice - prod.minPrice);
+        const unitPrice = Math.round(rawUnit * 2) / 2 + (Math.random() > 0.5 ? 0 : 0.40);
+        const finalUnit = +unitPrice.toFixed(2);
+        const lineTotal = +(qty * finalUnit).toFixed(2);
+        return {
+          name: prod.name,
+          qty: `${qty} x ${formatMoneyRO(finalUnit)}`,
+          total: lineTotal,
+          vatRate: fixedVatRate !== null ? fixedVatRate : prod.vatRate
+        };
+      });
+    }
+
+    function computeVatBreakdown(items) {
+      const byRate = {};
+      items.forEach((it) => {
+        byRate[it.vatRate] = (byRate[it.vatRate] || 0) + it.total;
+      });
+      const lines = [];
+      Object.keys(byRate).forEach((rateStr) => {
+        const rate = Number(rateStr);
+        const gross = byRate[rate];
+        const base = +(gross / (1 + rate / 100)).toFixed(2);
+        const vat = +(gross - base).toFixed(2);
+        const code = rate === 19 ? "A" : "B";
+        lines.push(`TVA ${code} (${rate}%): ${formatMoneyRO(vat)} LEI (Bază: ${formatMoneyRO(base)} LEI)`);
+      });
+      return lines;
+    }
+
+    // Pool-uri bogate de produse și firme pentru generare unică
+    const POOLS = {
+      cafeItems: [
+        { name: "ESPRESSO DUBLU ETHIOPIA", minPrice: 11, maxPrice: 16, minQty: 1, maxQty: 4, vatRate: 9 },
+        { name: "FLAT WHITE OAT MILK", minPrice: 16, maxPrice: 22, minQty: 1, maxQty: 4, vatRate: 9 },
+        { name: "CROISSANT CU UNT & FISTIC", minPrice: 12, maxPrice: 18, minQty: 1, maxQty: 4, vatRate: 9 },
+        { name: "CHEESECAKE CARAMEL SARAT", minPrice: 20, maxPrice: 27, minQty: 1, maxQty: 3, vatRate: 9 },
+        { name: "LIMONADA CU MENTA & GHIMBIR", minPrice: 17, maxPrice: 24, minQty: 1, maxQty: 3, vatRate: 9 },
+        { name: "SANDWICH FOCACCIA PROSCIUTTO", minPrice: 22, maxPrice: 29, minQty: 1, maxQty: 3, vatRate: 9 }
+      ],
+      autoItems19: [
+        { name: "ULEI MOTOR 5W30 FULL SINTETIC 5L", minPrice: 195, maxPrice: 290, minQty: 1, maxQty: 2, vatRate: 19 },
+        { name: "SET PLACUTE FRANA FATA BOSCH", minPrice: 180, maxPrice: 310, minQty: 1, maxQty: 2, vatRate: 19 },
+        { name: "FILTRU ULEI + AER + POLEN", minPrice: 110, maxPrice: 175, minQty: 1, maxQty: 2, vatRate: 19 },
+        { name: "MANOPERA DIAGNOZA & REVIZIE", minPrice: 140, maxPrice: 250, minQty: 1, maxQty: 2, vatRate: 19 },
+        { name: "LICHID PARBRIZ IARNA -20C 5L", minPrice: 24, maxPrice: 38, minQty: 2, maxQty: 5, vatRate: 19 }
+      ],
+      protocolItems9: [
+        { name: "BAX APA PLATA 2L (6 BUC)", minPrice: 16, maxPrice: 23, minQty: 2, maxQty: 6, vatRate: 9 },
+        { name: "CAFEA BOABE ESPRESSO 1KG", minPrice: 68, maxPrice: 95, minQty: 1, maxQty: 3, vatRate: 9 },
+        { name: "CEAI ASORTAT & ZAHAR PLICURI", minPrice: 22, maxPrice: 36, minQty: 1, maxQty: 3, vatRate: 9 }
+      ],
+      agencyValidItems: [
+        { name: "ABONAMENT SERVER CLOUD DEDICAT", minPrice: 380, maxPrice: 650, minQty: 1, maxQty: 2, vatRate: 19 },
+        { name: "LICENTA ADOBE CREATIVE CLOUD", minPrice: 290, maxPrice: 440, minQty: 1, maxQty: 2, vatRate: 19 },
+        { name: "HARTIE COPIATOR A4 (5 TOPURI)", minPrice: 115, maxPrice: 165, minQty: 1, maxQty: 3, vatRate: 19 },
+        { name: "TONER IMPRIMANTA LASER + BIBLIORAFT", minPrice: 210, maxPrice: 340, minQty: 1, maxQty: 2, vatRate: 19 }
+      ],
+      gamingTrapItems: [
+        { name: "CONTROLLER WIRELESS GAMING PS5", minPrice: 320, maxPrice: 410, minQty: 1, maxQty: 1, vatRate: 19 },
+        { name: "TASTATURA MECANICA RGB GAMING", minPrice: 280, maxPrice: 450, minQty: 1, maxQty: 1, vatRate: 19 },
+        { name: "CARD VALORIC STEAM / SKIN-URI JOC", minPrice: 150, maxPrice: 250, minQty: 1, maxQty: 1, vatRate: 19 },
+        { name: "CASTI GAMING SURROUND + SNACKS", minPrice: 240, maxPrice: 360, minQty: 1, maxQty: 1, vatRate: 19 }
+      ],
+      supermarketItems: [
+        { name: "MERE IONATAN CALITATEA I (LAZILE)", minPrice: 4.5, maxPrice: 6.5, minQty: 80, maxQty: 150, vatRate: 9 },
+        { name: "ROSII ROMANESTI SERA (KG)", minPrice: 7.5, maxPrice: 11.5, minQty: 50, maxQty: 110, vatRate: 9 },
+        { name: "LACTATE & BRANZETURI PROASPETE", minPrice: 12.0, maxPrice: 19.0, minQty: 30, maxQty: 70, vatRate: 9 },
+        { name: "PAINE ARTIZANALA & PATISERIE", minPrice: 5.0, maxPrice: 9.0, minQty: 60, maxQty: 120, vatRate: 9 }
+      ],
+      utilitiesItems: [
+        { name: "CONSUM ENERGIE ELECTRICA SPATIU", minPrice: 890, maxPrice: 1650, minQty: 1, maxQty: 1, vatRate: 19 },
+        { name: "ABONAMENT GAZE NATURALE & INCALZIRE", minPrice: 740, maxPrice: 1420, minQty: 1, maxQty: 1, vatRate: 19 },
+        { name: "SERVICII INTERNET FIBRA & TELEFONIE", minPrice: 260, maxPrice: 490, minQty: 1, maxQty: 1, vatRate: 19 }
+      ],
+      spaTrapItems: [
+        { name: "PACHET RELAXARE SPA & MASAJ CUPLU", minPrice: 420, maxPrice: 680, minQty: 1, maxQty: 1, vatRate: 9 },
+        { name: "ACCES PISCINA TERMALA & SAUNA VIP", minPrice: 290, maxPrice: 480, minQty: 1, maxQty: 1, vatRate: 9 }
+      ]
+    };
+
+    let sagaChapters = [];
+
+    function generateFreshSagaChapters() {
+      usedNumbersRegistry.clear();
+
+      // Identități unice generate la fiecare playthrough
+      const cafeCompany = pickRandom(["SC BOABA DE AUR CAFE SRL", "SC ESPRESSO ARTISAN SRL", "SC VELVET ROASTERY SRL"]);
+      const cafeCui = generateUniqueCUI();
+      const cafeReg = generateRandomReg();
+      const cafeAddr = pickRandom(["Str. Lipscani Nr. 24, București", "Bd. Eroilor Nr. 14, Cluj-Napoca", "Str. Alba Iulia Nr. 9, Timișoara"]);
+      const cafeDayZ = generateUniqueZNumber();
+      const cafeDate = generateUniqueRandomDate();
+
+      const c1Items1 = buildDynamicItems(POOLS.cafeItems, 2, 9);
+      const c1Total1 = +c1Items1.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      const c1Items2 = buildDynamicItems(POOLS.cafeItems, 2, 9);
+      const c1Total2 = +c1Items2.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      const c1BonCount = randInt(48, 115);
+      const c1ZTotal = +(c1Total1 + c1Total2 + randInt(750, 1850) + pickRandom([0.00, 0.50])).toFixed(2);
+      const c1ZItems = [{ name: "VANZARI CAFEA & PATISERIE ZILNICE", qty: `${c1BonCount} bonuri`, total: c1ZTotal, vatRate: 9 }];
+
+      // Capitol 2: Service Auto
+      const autoCompany = pickRandom(["SC TURBOFIX AUTO SERVICE SRL", "SC MECANICA PRO GARAGE SRL", "SC APEX MOTORSPORT SRL"]);
+      const autoCui = generateUniqueCUI();
+      const autoReg = generateRandomReg();
+      const autoAddr = pickRandom(["Calea Turzii Nr. 180, Cluj-Napoca", "Șos. Chitilei Nr. 92, București", "Calea Sagului Nr. 104, Timișoara"]);
+      const autoZ = generateUniqueZNumber();
+
+      const c2Items1 = buildDynamicItems(POOLS.autoItems19, 2, 19);
+      const c2Total1 = +c2Items1.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      const c2Items2 = buildDynamicItems(POOLS.protocolItems9, 2, 9);
+      const c2Total2 = +c2Items2.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      const c2BonCount = randInt(9, 24);
+      const c2ZTotal = +(c2Total1 + randInt(1900, 4200) + pickRandom([0.00, 0.50])).toFixed(2);
+      const c2ZItems = [{ name: "TOTAL SERVICII REPARATII AUTO", qty: `${c2BonCount} bonuri`, total: c2ZTotal, vatRate: 19 }];
+
+      // Capitol 3: Agenție Digitală + Bon Capcană Gaming
+      const agencyName = pickRandom(["SC PIXELWAVE MARKETING SRL", "SC DIGITAL NOVA STUDIO SRL", "SC CREATIVE SPARK MEDIA SRL"]);
+      const agencyCui = generateUniqueCUI();
+
+      const c3Items1 = buildDynamicItems(POOLS.agencyValidItems, 2, 19);
+      const c3Total1 = +c3Items1.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      const c3TrapItems = buildDynamicItems(POOLS.gamingTrapItems, 2, 19);
+      const c3TrapTotal = +c3TrapItems.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      const c3Items3 = buildDynamicItems(POOLS.agencyValidItems, 2, 19);
+      const c3Total3 = +c3Items3.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      // Capitol 4: Supermarket MegaFresh (Reconciliere Z valid vs Z cu eroare matematică)
+      const marketName = pickRandom(["SC MEGAFRESH SUPERMARKET SA", "SC FRESHMARKET RETAIL SA", "SC HYPERCORNER MARKET SA"]);
+      const marketCui = generateUniqueCUI();
+      const marketReg = generateRandomReg();
+
+      const c4Food = +(randInt(950, 1850) + 0.00).toFixed(2);
+      const c4NonFood = +(randInt(450, 980) + 0.50).toFixed(2);
+      const c4ValidTotal = +(c4Food + c4NonFood).toFixed(2);
+
+      const c4Morning = +(randInt(800, 1450) + 0.00).toFixed(2);
+      const c4Evening = +(randInt(350, 790) + 0.50).toFixed(2);
+      const c4RealSum = +(c4Morning + c4Evening).toFixed(2);
+      const c4Diff = +(randInt(25, 160) + pickRandom([0.00, 0.50])).toFixed(2);
+      const c4PrintedWrongTotal = +(c4RealSum - c4Diff).toFixed(2);
+
+      const c4InvItems = buildDynamicItems(POOLS.supermarketItems, 2, 9);
+      const c4InvTotal = +c4InvItems.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      // Capitol 5: Control ANAF (4 documente mixte complet random)
+      const c5SuspectAmount = +(randInt(680, 1490) + pickRandom([0.00, 0.50])).toFixed(2);
+      const c5UtilItems = buildDynamicItems(POOLS.utilitiesItems, 1, 19);
+      const c5UtilTotal = +c5UtilItems.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      const c5SpaItems = buildDynamicItems(POOLS.spaTrapItems, 1, 9);
+      const c5SpaTotal = +c5SpaItems.reduce((s, i) => s + i.total, 0).toFixed(2);
+
+      const c5ValidZTotal = +(randInt(1150, 2650) + pickRandom([0.00, 0.50])).toFixed(2);
+
+      sagaChapters = [
+        {
+          id: 1,
+          shortTitle: "Cap. 1 • Cafenea",
+          rankTitle: "Stagiar Contabil",
+          salaryReward: randInt(12, 16) * 100,
+          bossName: `Radu — Patron „${cafeCompany.replace("SC ", "").replace(" SRL", "")}”`,
+          bossAvatar: "☕",
+          badge: "Capitolul 1 • Bonuri Fiscale & Raport Z",
+          dialogue: "„Salut! Bine ai venit la prima ta zi ca stagiar! Fiecare bon de azi are cifre proaspete. Subliniază cu markerul CUI-ul, Data, Totalul și Numărul Z, apoi trece-le în registru!”",
+          docs: [
+            {
+              id: "c1-d1",
+              label: "Bon #1 • Dimineață",
+              kind: "RECEIPT",
+              docType: "BON FISCAL",
+              company: cafeCompany,
+              cui: cafeCui,
+              reg: cafeReg,
+              address: cafeAddr,
+              date: cafeDate,
+              time: generateRandomTime(),
+              secondaryLabel: "NR. BON FISCAL:",
+              bonNr: String(randInt(11, 89)).padStart(4, "0"),
+              zLabel: "NR. RAPORT Z:",
+              zNumber: cafeDayZ,
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "NUMERAR",
+              vatLabel: "9%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c1Items1,
+              total: c1Total1,
+              vatBreakdown: computeVatBreakdown(c1Items1),
+              processed: false
+            },
+            {
+              id: "c1-d2",
+              label: "Bon #2 • Prânz",
+              kind: "RECEIPT",
+              docType: "BON FISCAL",
+              company: cafeCompany,
+              cui: cafeCui,
+              reg: cafeReg,
+              address: cafeAddr,
+              date: cafeDate,
+              time: generateRandomTime(),
+              secondaryLabel: "NR. BON FISCAL:",
+              bonNr: String(randInt(90, 195)).padStart(4, "0"),
+              zLabel: "NR. RAPORT Z:",
+              zNumber: cafeDayZ,
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "CARD BANCAR",
+              vatLabel: "9%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c1Items2,
+              total: c1Total2,
+              vatBreakdown: computeVatBreakdown(c1Items2),
+              processed: false
+            },
+            {
+              id: "c1-d3",
+              label: "Raport Z #3 • Închidere",
+              kind: "RECEIPT",
+              docType: "RAPORT FISCAL ZILNIC (Z)",
+              company: cafeCompany,
+              cui: cafeCui,
+              reg: cafeReg,
+              address: cafeAddr,
+              date: cafeDate,
+              time: "20:30",
+              secondaryLabel: "TOTAL BONURI EMISE:",
+              bonNr: `${c1BonCount} BONURI`,
+              zLabel: "NR. RAPORT Z:",
+              zNumber: cafeDayZ,
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "NUMERAR",
+              vatLabel: "9%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c1ZItems,
+              total: c1ZTotal,
+              vatBreakdown: computeVatBreakdown(c1ZItems),
+              processed: false
+            }
+          ]
+        },
+        {
+          id: 2,
+          shortTitle: "Cap. 2 • Service Auto",
+          rankTitle: "Junior Contabil",
+          salaryReward: randInt(21, 26) * 100,
+          bossName: "Maistrul Dan — Service Auto",
+          bossAvatar: "🔧",
+          badge: "Capitolul 2 • TVA 19% vs. 9% & Rapoarte Z",
+          dialogue: "„Ai ajuns Junior! La service piesele și manopera au TVA 19%, dar protocolul (apă/cafea pentru clienți) are TVA 9%. Verifică atent fiecare cifră!”",
+          docs: [
+            {
+              id: "c2-d1",
+              label: "Bon #1 • Piese & Revizie",
+              kind: "RECEIPT",
+              docType: "BON FISCAL",
+              company: autoCompany,
+              cui: autoCui,
+              reg: autoReg,
+              address: autoAddr,
+              date: generateUniqueRandomDate(),
+              time: generateRandomTime(),
+              secondaryLabel: "NR. BON FISCAL:",
+              bonNr: String(randInt(100, 499)).padStart(4, "0"),
+              zLabel: "NR. RAPORT Z:",
+              zNumber: autoZ,
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "CARD BANCAR",
+              vatLabel: "19%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c2Items1,
+              total: c2Total1,
+              vatBreakdown: computeVatBreakdown(c2Items1),
+              processed: false
+            },
+            {
+              id: "c2-d2",
+              label: "Bon #2 • Protocol Clienți",
+              kind: "RECEIPT",
+              docType: "BON FISCAL",
+              company: "SC CASH & CARRY ROMANIA SRL",
+              cui: generateUniqueCUI(),
+              reg: generateRandomReg(),
+              address: "Bd. Theodor Pallady Nr. 51, București",
+              date: generateUniqueRandomDate(),
+              time: generateRandomTime(),
+              secondaryLabel: "NR. BON FISCAL:",
+              bonNr: String(randInt(500, 950)).padStart(4, "0"),
+              zLabel: "NR. RAPORT Z:",
+              zNumber: generateUniqueZNumber(),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "NUMERAR",
+              vatLabel: "9%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c2Items2,
+              total: c2Total2,
+              vatBreakdown: computeVatBreakdown(c2Items2),
+              processed: false
+            },
+            {
+              id: "c2-d3",
+              label: "Raport Z #3 • Service",
+              kind: "RECEIPT",
+              docType: "RAPORT FISCAL ZILNIC (Z)",
+              company: autoCompany,
+              cui: autoCui,
+              reg: autoReg,
+              address: autoAddr,
+              date: generateUniqueRandomDate(),
+              time: "19:45",
+              secondaryLabel: "TOTAL BONURI EMISE:",
+              bonNr: `${c2BonCount} BONURI`,
+              zLabel: "NR. RAPORT Z:",
+              zNumber: autoZ,
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "CARD BANCAR",
+              vatLabel: "19%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c2ZItems,
+              total: c2ZTotal,
+              vatBreakdown: computeVatBreakdown(c2ZItems),
+              processed: false
+            }
+          ]
+        },
+        {
+          id: 3,
+          shortTitle: "Cap. 3 • Agenție Tech",
+          rankTitle: "Contabil",
+          salaryReward: randInt(33, 39) * 100,
+          bossName: `Elena — Șefă Contabilitate „${agencyName.replace("SC ", "").replace(" SRL", "")}”`,
+          bossAvatar: "💻",
+          badge: "Capitolul 3 • Facturi & Deductibilitate",
+          dialogue: "„Bine ai venit în agenție! Avem două facturi valide pentru firmă și un bon adus de un coleg cu articole de gaming personale. Marchează cheltuielile personale ca NEDEDUCTIBIL!”",
+          docs: [
+            {
+              id: "c3-d1",
+              label: "Factură #1 • Cloud & Software",
+              kind: "INVOICE",
+              docType: "FACTURĂ FISCALĂ (e-Factura)",
+              company: "SC CLOUD SYSTEMS ROMANIA SA",
+              cui: generateUniqueCUI(),
+              reg: generateRandomReg(),
+              address: "Șos. Pipera Nr. 42, București",
+              clientName: agencyName,
+              clientCui: `CUI: ${agencyCui} • România`,
+              date: generateUniqueRandomDate(),
+              time: generateRandomTime(),
+              secondaryLabel: "TIP DOCUMENT:",
+              bonNr: "e-FACTURA",
+              zLabel: "NR. FACTURĂ:",
+              zNumber: generateUniqueInvoiceNumber("CLD"),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "ORDIN DE PLATA",
+              vatLabel: "19%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c3Items1,
+              total: c3Total1,
+              vatBreakdown: computeVatBreakdown(c3Items1),
+              processed: false
+            },
+            {
+              id: "c3-d2",
+              label: "Bon #2 • Gaming Personal ⚠️",
+              kind: "RECEIPT",
+              docType: "BON FISCAL (DECONT ANGAJAT)",
+              company: "SC ELECTRO GAMING STORE SRL",
+              cui: generateUniqueCUI(),
+              reg: generateRandomReg(),
+              address: "Bd. Timișoara Nr. 26, București",
+              date: generateUniqueRandomDate(),
+              time: generateRandomTime(),
+              secondaryLabel: "NR. BON FISCAL:",
+              bonNr: String(randInt(120, 880)).padStart(4, "0"),
+              zLabel: "NR. RAPORT Z:",
+              zNumber: generateUniqueZNumber(),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "CARD BANCAR",
+              vatLabel: "19%",
+              expectedDecision: "NEDEDUCTIBIL",
+              hintReason: "Echipamentele de gaming și accesoriile personale nu sunt cheltuieli necesare activității firmei -> alege NEDEDUCTIBIL!",
+              items: c3TrapItems,
+              total: c3TrapTotal,
+              vatBreakdown: computeVatBreakdown(c3TrapItems),
+              processed: false
+            },
+            {
+              id: "c3-d3",
+              label: "Factură #3 • Birotică",
+              kind: "INVOICE",
+              docType: "FACTURĂ FISCALĂ",
+              company: "SC OFFICE BIROTICA PRO SRL",
+              cui: generateUniqueCUI(),
+              reg: generateRandomReg(),
+              address: "Bd. Iuliu Maniu Nr. 7, București",
+              clientName: agencyName,
+              clientCui: `CUI: ${agencyCui} • România`,
+              date: generateUniqueRandomDate(),
+              time: generateRandomTime(),
+              secondaryLabel: "TIP DOCUMENT:",
+              bonNr: "FACTURĂ",
+              zLabel: "NR. FACTURĂ:",
+              zNumber: generateUniqueInvoiceNumber("OFF"),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "ORDIN DE PLATA",
+              vatLabel: "19%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c3Items3,
+              total: c3Total3,
+              vatBreakdown: computeVatBreakdown(c3Items3),
+              processed: false
+            }
+          ]
+        },
+        {
+          id: 4,
+          shortTitle: "Cap. 4 • Senior Retail",
+          rankTitle: "Senior Contabil",
+          salaryReward: randInt(47, 54) * 100,
+          bossName: `Director Financiar Andrei — „${marketName.replace("SC ", "").replace(" SA", "")}”`,
+          bossAvatar: "🏪",
+          badge: "Capitolul 4 • Reconciliere Casă & Erori Z",
+          dialogue: "„Ești Senior Contabil! Verifică închiderile de casă: adună încasările de pe Raportul Z și compară-le cu Totalul tipărit. Dacă nu bate la ban, apasă pe «Respinge Documentul»!”",
+          docs: [
+            {
+              id: "c4-d1",
+              label: "Raport Z #1 • Casa 1 (OK)",
+              kind: "RECEIPT",
+              docType: "RAPORT FISCAL ZILNIC (Z)",
+              company: marketName,
+              cui: marketCui,
+              reg: marketReg,
+              address: "Str. Brașov Nr. 25, București",
+              date: generateUniqueRandomDate(),
+              time: "22:00",
+              secondaryLabel: "CASA MARCAT:",
+              bonNr: "CASA 01",
+              zLabel: "NR. RAPORT Z:",
+              zNumber: generateUniqueZNumber(),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "CARD BANCAR",
+              vatLabel: "Mixt (19% + 9%)",
+              expectedDecision: "DEDUCTIBIL",
+              reconciliationNote: `Verificare casă: ${formatMoneyRO(c4Food)} (TVA 9%) + ${formatMoneyRO(c4NonFood)} (TVA 19%) = ${formatMoneyRO(c4ValidTotal)} LEI. Suma bate exact!`,
+              items: [
+                { name: "INCASARI ALIMENTARE (TVA 9%)", qty: `${randInt(60, 120)} bonuri`, total: c4Food, vatRate: 9 },
+                { name: "INCASARI NEALIMENTARE (TVA 19%)", qty: `${randInt(25, 65)} bonuri`, total: c4NonFood, vatRate: 19 }
+              ],
+              total: c4ValidTotal,
+              vatBreakdown: computeVatBreakdown([
+                { total: c4Food, vatRate: 9 },
+                { total: c4NonFood, vatRate: 19 }
+              ]),
+              processed: false
+            },
+            {
+              id: "c4-d2",
+              label: "Raport Z #2 • Casa 2 (EROARE ⚠️)",
+              kind: "RECEIPT",
+              docType: "RAPORT FISCAL ZILNIC (Z)",
+              company: marketName,
+              cui: marketCui,
+              reg: marketReg,
+              address: "Str. Brașov Nr. 25, București",
+              date: generateUniqueRandomDate(),
+              time: "22:05",
+              secondaryLabel: "CASA MARCAT:",
+              bonNr: "CASA 02",
+              zLabel: "NR. RAPORT Z:",
+              zNumber: generateUniqueZNumber(),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "NUMERAR",
+              vatLabel: "9%",
+              expectedDecision: "RESPINS",
+              hintReason: `${formatMoneyRO(c4Morning)} + ${formatMoneyRO(c4Evening)} = ${formatMoneyRO(c4RealSum)} LEI, dar Totalul tipărit este ${formatMoneyRO(c4PrintedWrongTotal)} LEI (diferență de ${formatMoneyRO(c4Diff)} LEI)! Apasă «Respinge Documentul»!`,
+              reconciliationNote: `⚠️ VERIFICARE CASĂ: Adună Tura Dimineață (${formatMoneyRO(c4Morning)}) + Tura Seară (${formatMoneyRO(c4Evening)}) și compară cu Totalul de Plată!`,
+              items: [
+                { name: "INCASARI TURA DIMINEATA", qty: `${randInt(40, 75)} bonuri`, total: c4Morning, vatRate: 9 },
+                { name: "INCASARI TURA SEARA", qty: `${randInt(20, 45)} bonuri`, total: c4Evening, vatRate: 9 }
+              ],
+              total: c4PrintedWrongTotal,
+              vatBreakdown: computeVatBreakdown([{ total: c4PrintedWrongTotal, vatRate: 9 }]),
+              processed: false
+            },
+            {
+              id: "c4-d3",
+              label: "Factură #3 • Aprovizionare",
+              kind: "INVOICE",
+              docType: "FACTURĂ FISCALĂ",
+              company: "SC AGRO FRUCT DISTRIBUTION SRL",
+              cui: generateUniqueCUI(),
+              reg: generateRandomReg(),
+              address: "Șos. Centurii Nr. 14, Ilfov",
+              clientName: marketName,
+              clientCui: `CUI: ${marketCui} • București`,
+              date: generateUniqueRandomDate(),
+              time: generateRandomTime(),
+              secondaryLabel: "TIP DOCUMENT:",
+              bonNr: "FACTURĂ",
+              zLabel: "NR. FACTURĂ:",
+              zNumber: generateUniqueInvoiceNumber("AGR"),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "ORDIN DE PLATA",
+              vatLabel: "9%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c4InvItems,
+              total: c4InvTotal,
+              vatBreakdown: computeVatBreakdown(c4InvItems),
+              processed: false
+            }
+          ]
+        },
+        {
+          id: 5,
+          shortTitle: "Cap. 5 • Control ANAF 🔥",
+          rankTitle: "Expert Contabil",
+          salaryReward: randInt(75, 90) * 100,
+          bossName: "Inspector Șef ANAF — Control Inopinat",
+          bossAvatar: "🛡️",
+          badge: "BOSS LEVEL • Audit Final Contra Cronometru",
+          dialogue: "„Control fiscal ANAF! Aveți 3 minute să auditați aceste 4 acte: respingeți orice bon fără CUI valid, marcați relaxarea SPA ca Nedeductibilă și validați documentele corecte!”",
+          docs: [
+            {
+              id: "c5-d1",
+              label: "Doc #1 • Bon Fără CUI ⚠️",
+              kind: "RECEIPT",
+              docType: "BON FISCAL",
+              company: "SC FANTOMA CONSULTING SRL",
+              cui: "LIPSĂ CUI",
+              reg: " | Fără înregistrare",
+              address: "Adresă nedeclarată",
+              date: generateUniqueRandomDate(),
+              time: generateRandomTime(),
+              secondaryLabel: "NR. BON FISCAL:",
+              bonNr: String(randInt(1, 99)).padStart(4, "0"),
+              zLabel: "NR. RAPORT Z:",
+              zNumber: generateUniqueZNumber(),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "NUMERAR",
+              vatLabel: "19%",
+              expectedDecision: "RESPINS",
+              hintReason: "Documentul are 'LIPSĂ CUI'! Fără cod fiscal valid, actul este nul fiscal -> apasă «Respinge Documentul»!",
+              items: [{ name: "SERVICII CONSULTANTA DIVERSE", qty: `1 x ${formatMoneyRO(c5SuspectAmount)}`, total: c5SuspectAmount, vatRate: 19 }],
+              total: c5SuspectAmount,
+              vatBreakdown: computeVatBreakdown([{ total: c5SuspectAmount, vatRate: 19 }]),
+              processed: false
+            },
+            {
+              id: "c5-d2",
+              label: "Doc #2 • Factură Utilități",
+              kind: "INVOICE",
+              docType: "FACTURĂ FISCALĂ (e-Factura)",
+              company: "SC ENERGIE & UTILITATI NATIONALE SA",
+              cui: generateUniqueCUI(),
+              reg: generateRandomReg(),
+              address: "Bd. Nicolae Titulescu Nr. 4, București",
+              clientName: marketName,
+              clientCui: `CUI: ${marketCui} • București`,
+              date: generateUniqueRandomDate(),
+              time: "09:15",
+              secondaryLabel: "TIP DOCUMENT:",
+              bonNr: "e-FACTURA",
+              zLabel: "NR. FACTURĂ:",
+              zNumber: generateUniqueInvoiceNumber("UTL"),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "ORDIN DE PLATA",
+              vatLabel: "19%",
+              expectedDecision: "DEDUCTIBIL",
+              items: c5UtilItems,
+              total: c5UtilTotal,
+              vatBreakdown: computeVatBreakdown(c5UtilItems),
+              processed: false
+            },
+            {
+              id: "c5-d3",
+              label: "Doc #3 • SPA & Relaxare ⚠️",
+              kind: "RECEIPT",
+              docType: "BON FISCAL (DECONT)",
+              company: "SC LUXURY RESORT & SPA SRL",
+              cui: generateUniqueCUI(),
+              reg: generateRandomReg(),
+              address: "Poiana Brașov, Jud. Brașov",
+              date: generateUniqueRandomDate(),
+              time: generateRandomTime(),
+              secondaryLabel: "NR. BON FISCAL:",
+              bonNr: String(randInt(100, 750)).padStart(4, "0"),
+              zLabel: "NR. RAPORT Z:",
+              zNumber: generateUniqueZNumber(),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "CARD BANCAR",
+              vatLabel: "9%",
+              expectedDecision: "NEDEDUCTIBIL",
+              hintReason: "Serviciile de SPA și masaj nu au legătură cu activitatea firmei -> marchează ca NEDEDUCTIBIL!",
+              items: c5SpaItems,
+              total: c5SpaTotal,
+              vatBreakdown: computeVatBreakdown(c5SpaItems),
+              processed: false
+            },
+            {
+              id: "c5-d4",
+              label: "Doc #4 • Raport Z Final",
+              kind: "RECEIPT",
+              docType: "RAPORT FISCAL ZILNIC (Z)",
+              company: marketName,
+              cui: marketCui,
+              reg: marketReg,
+              address: "Str. Brașov Nr. 25, București",
+              date: generateUniqueRandomDate(),
+              time: "22:15",
+              secondaryLabel: "CASA MARCAT:",
+              bonNr: "CASA CENTRALĂ",
+              zLabel: "NR. RAPORT Z:",
+              zNumber: generateUniqueZNumber(),
+              amef: generateRandomAMEF(),
+              barcode: generateRandomBarcode(),
+              payment: "CARD BANCAR",
+              vatLabel: "9%",
+              expectedDecision: "DEDUCTIBIL",
+              items: [{ name: "INCHIDERE ZILNICA PANIFICATIE & LACTATE", qty: `${randInt(75, 140)} bonuri`, total: c5ValidZTotal, vatRate: 9 }],
+              total: c5ValidZTotal,
+              vatBreakdown: computeVatBreakdown([{ total: c5ValidZTotal, vatRate: 9 }]),
+              processed: false
+            }
+          ]
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 2. STAREA GLOBALĂ A JOCULUI
+    // =========================================================================
+    let gameMode = "SAGA"; // "SAGA" sau "FREE"
+    let unlockedChapter = 1;
+    let currentChapterIndex = 0;
+    let currentDocIndex = 0;
+
+    let freePlayDocs = [];
+    let freePlayDocIndex = 0;
+
+    let xp = 0;
+    let salary = 0;
+    let streak = 0;
+    let currentRank = "Stagiar Contabil";
+    let ledgerEntries = [];
+
+    // Stare Marker
+    let currentMarkerColor = "rgba(250, 204, 21, 0.45)";
+    let currentQuickClass = "quick-highlight-yellow";
+    let highlightedKeys = new Set(); // 'cui', 'total', 'date', 'z'
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    // Timer Control ANAF (Capitolul 5)
+    let anafTimerInterval = null;
+    let anafSecondsLeft = 180;
+
+    // Referințe DOM
+    const canvas = document.getElementById("marker-canvas");
+    const ctx = canvas.getContext("2d");
+    const receiptContainer = document.getElementById("receipt-container");
+    const stampOverlay = document.getElementById("stamp-overlay");
+    const feedbackBox = document.getElementById("feedback-box");
+    const ledgerBody = document.getElementById("ledger-body");
+
+    // =========================================================================
+    // 3. UTILITARE FORMATARE & SUNETE VIZUALE (TOAST XP)
+    // =========================================================================
+    function formatMoneyRO(num) {
+      return num.toFixed(2).replace(".", ",");
+    }
+
+    function parseMoneyInput(str) {
+      if (!str) return NaN;
+      const cleaned = str.toString().trim().toUpperCase()
+        .replace(/LEI|RON/g, "")
+        .replace(/\s+/g, "")
+        .replace(",", ".");
+      return parseFloat(cleaned);
+    }
+
+    function normalizeDate(str) {
+      return str.trim().replace(/[\/\-]/g, ".");
+    }
+
+    function showXPToast(text, colorClass = "bg-emerald-600") {
+      const container = document.getElementById("xp-toast-container");
+      const toast = document.createElement("div");
+      toast.className = `xp-toast ${colorClass} text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-lg border border-white/20`;
+      toast.textContent = text;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 1450);
+    }
+
+    function getCurrentDoc() {
+      if (gameMode === "FREE") {
+        return freePlayDocs[freePlayDocIndex];
+      }
+      return sagaChapters[currentChapterIndex].docs[currentDocIndex];
+    }
+
+    // =========================================================================
+    // 4. CANVAS MARKER & SUBLINIERE ELEMENTE CHEIE
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = receiptContainer.getBoundingClientRect();
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = canvas.width;
+      tempCanvas.height = canvas.height;
+      if (canvas.width > 0 && canvas.height > 0) {
+        tempCanvas.getContext("2d").drawImage(canvas, 0, 0);
+      }
+
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+
+      if (tempCanvas.width > 0 && tempCanvas.height > 0) {
+        ctx.drawImage(tempCanvas, 0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function registerKeyHighlight(key) {
+      if (!highlightedKeys.has(key)) {
+        highlightedKeys.add(key);
+        updateHighlightBadge();
+        playSound("marker");
+        showXPToast(`🖍️ Element cheie subliniat! (+5 XP bonus)`, "bg-amber-500");
+      }
+    }
+
+    function checkIfStrokeHitsKeyElements(x, y) {
+      const keys = ["cui", "total", "date", "z"];
+      const containerRect = receiptContainer.getBoundingClientRect();
+
+      keys.forEach((key) => {
+        const el = document.getElementById(`key-${key}`);
+        if (!el) return;
+        const elRect = el.getBoundingClientRect();
+        const relLeft = elRect.left - containerRect.left - 8;
+        const relRight = elRect.right - containerRect.left + 8;
+        const relTop = elRect.top - containerRect.top - 8;
+        const relBottom = elRect.bottom - containerRect.top + 8;
+
+        if (x >= relLeft && x <= relRight && y >= relTop && y <= relBottom) {
+          registerKeyHighlight(key);
+        }
+      });
+    }
+
+    function startDrawing(e) {
+      isDrawing = true;
+      const { x, y } = getCanvasCoords(e);
+      lastX = x;
+      lastY = y;
+      drawStroke(x, y);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      if (e.cancelable) e.preventDefault();
+      const { x, y } = getCanvasCoords(e);
+      drawStroke(x, y);
+      lastX = x;
+      lastY = y;
+    }
+
+    function drawStroke(x, y) {
+      ctx.save();
+      ctx.lineCap = "butt";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = currentMarkerColor;
+      ctx.lineWidth = 16;
+      ctx.globalCompositeOperation = "multiply";
+
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.restore();
+
+      checkIfStrokeHitsKeyElements(x, y);
+    }
+
+    function stopDrawing() {
+      isDrawing = false;
+    }
+
+    function clearMarker() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      highlightedKeys.clear();
+      ["cui", "total", "date", "z"].forEach((key) => {
+        const el = document.getElementById(`key-${key}`);
+        if (el) {
+          el.classList.remove("quick-highlight-yellow", "quick-highlight-green", "quick-highlight-pink");
+        }
+      });
+      updateHighlightBadge();
+    }
+
+    function updateHighlightBadge() {
+      const badge = document.getElementById("highlight-bonus-badge");
+      const count = highlightedKeys.size;
+      badge.textContent = `Subliniate: ${count}/4 chei`;
+      if (count === 4) {
+        badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200";
+      } else if (count > 0) {
+        badge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800";
+      } else {
+        badge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600";
+      }
+    }
+
+    canvas.addEventListener("mousedown", startDrawing);
+    canvas.addEventListener("mousemove", draw);
+    window.addEventListener("mouseup", stopDrawing);
+
+    canvas.addEventListener("touchstart", startDrawing, { passive: false });
+    canvas.addEventListener("touchmove", draw, { passive: false });
+    window.addEventListener("touchend", stopDrawing);
+
+    ["cui", "total", "date", "z"].forEach((key) => {
+      const el = document.getElementById(`key-${key}`);
+      el.addEventListener("click", () => {
+        el.classList.remove("quick-highlight-yellow", "quick-highlight-green", "quick-highlight-pink");
+        el.classList.add(currentQuickClass);
+        registerKeyHighlight(key);
+      });
+    });
+
+    document.querySelectorAll(".marker-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".marker-btn").forEach((b) => {
+          b.classList.remove("border-slate-900", "scale-110");
+          b.classList.add("border-transparent");
+        });
+        btn.classList.remove("border-transparent");
+        btn.classList.add("border-slate-900", "scale-110");
+        currentMarkerColor = btn.dataset.color;
+        currentQuickClass = btn.dataset.quick;
+      });
+    });
+
+    document.getElementById("btn-clear-marker").addEventListener("click", clearMarker);
+
+    // =========================================================================
+    // 5. RANDARE HARTA SAGA, DIALOGURI ȘI DOCUMENT CURENT
+    // =========================================================================
+    function renderChaptersMap() {
+      const grid = document.getElementById("chapters-grid");
+      grid.innerHTML = "";
+
+      sagaChapters.forEach((chap, idx) => {
+        const chapNum = idx + 1;
+        const isUnlocked = chapNum <= unlockedChapter;
+        const isCurrent = idx === currentChapterIndex;
+        const allDocsDone = chap.docs.every((d) => d.processed);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = !isUnlocked;
+
+        let styleClass = "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-70";
+        let icon = "🔒";
+
+        if (allDocsDone) {
+          styleClass = isCurrent
+            ? "bg-emerald-600 border-emerald-700 text-white shadow-md ring-2 ring-emerald-300"
+            : "bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100";
+          icon = "✅";
+        } else if (isCurrent) {
+          styleClass = "bg-slate-900 border-slate-900 text-white shadow-md ring-2 ring-indigo-400";
+          icon = "▶️";
+        } else if (isUnlocked) {
+          styleClass = "bg-white border-slate-300 text-slate-800 hover:border-indigo-400";
+          icon = "📂";
+        }
+
+        btn.className = `p-2.5 rounded-xl border text-left transition flex flex-col justify-between ${styleClass}`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between text-xs font-extrabold">
+            <span>${chap.shortTitle}</span>
+            <span>${icon}</span>
+          </div>
+          <div class="text-[11px] mt-1 opacity-80 truncate">${chap.rankTitle}</div>
+        `;
+
+        if (isUnlocked) {
+          btn.addEventListener("click", () => {
+            selectChapter(idx);
+          });
+        }
+        grid.appendChild(btn);
+      });
+
+      document.getElementById("chapter-progress-text").textContent = `Capitolul ${currentChapterIndex + 1} din ${sagaChapters.length}`;
+    }
+
+    function selectChapter(chapIdx) {
+      currentChapterIndex = chapIdx;
+      currentDocIndex = 0;
+      const chap = sagaChapters[currentChapterIndex];
+
+      document.getElementById("boss-avatar").textContent = chap.bossAvatar;
+      document.getElementById("boss-name").textContent = chap.bossName;
+      document.getElementById("chapter-badge").textContent = chap.badge;
+      document.getElementById("boss-dialogue").textContent = chap.dialogue;
+
+      // Gestionare Timer Control ANAF la Capitolul 5
+      const timerBox = document.getElementById("anaf-timer-box");
+      if (anafTimerInterval) {
+        clearInterval(anafTimerInterval);
+        anafTimerInterval = null;
+      }
+
+      if (chap.id === 5 && !chap.docs.every((d) => d.processed)) {
+        timerBox.classList.remove("hidden");
+        startANAFTimer();
+      } else {
+        timerBox.classList.add("hidden");
+      }
+
+      renderChaptersMap();
+      loadCurrentDocument();
+    }
+
+    function startANAFTimer() {
+      anafSecondsLeft = 180;
+      updateTimerDisplay();
+      anafTimerInterval = setInterval(() => {
+        anafSecondsLeft--;
+        updateTimerDisplay();
+        if (anafSecondsLeft <= 0) {
+          clearInterval(anafTimerInterval);
+          anafTimerInterval = null;
+          showFeedback("⏱️ <strong>Timpul controlului ANAF a expirat!</strong> Dar poți continua auditul sau poți reseta cronometrul reselectând Capitolul 5.", "error");
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(anafSecondsLeft / 60)).padStart(2, "0");
+      const secs = String(anafSecondsLeft % 60).padStart(2, "0");
+      document.getElementById("anaf-timer-display").textContent = `${mins}:${secs}`;
+    }
+
+    function renderDocSelector() {
+      const selector = document.getElementById("doc-selector");
+      selector.innerHTML = "";
+
+      const docsList = gameMode === "FREE" ? freePlayDocs : sagaChapters[currentChapterIndex].docs;
+      const activeIdx = gameMode === "FREE" ? freePlayDocIndex : currentDocIndex;
+
+      docsList.forEach((doc, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isActive = idx === activeIdx;
+
+        let statusIcon = "";
+        if (doc.processed) {
+          statusIcon = doc.userStamped === "RESPINS" ? "🚫 " : "✅ ";
+        }
+
+        btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${
+          isActive
+            ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+            : doc.processed
+            ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+        }`;
+        btn.textContent = `${statusIcon}${doc.label}`;
+        btn.addEventListener("click", () => {
+          if (gameMode === "FREE") {
+            freePlayDocIndex = idx;
+          } else {
+            currentDocIndex = idx;
+          }
+          loadCurrentDocument();
+        });
+        selector.appendChild(btn);
+      });
+    }
+
+    function loadCurrentDocument() {
+      const doc = getCurrentDoc();
+      if (!doc) return;
+
+      // Stil hârtie: Bon termic vs Factură A4
+      const edgeTop = document.getElementById("edge-top");
+      const edgeBottom = document.getElementById("edge-bottom");
+      if (doc.kind === "INVOICE") {
+        edgeTop.classList.add("hidden");
+        edgeBottom.classList.add("hidden");
+        receiptContainer.className = "invoice-paper rounded-2xl px-5 sm:px-6 py-5 text-slate-800 font-receipt text-xs sm:text-[13px] leading-relaxed relative overflow-hidden";
+      } else {
+        edgeTop.classList.remove("hidden");
+        edgeBottom.classList.remove("hidden");
+        receiptContainer.className = "receipt-paper receipt-texture px-5 sm:px-6 py-5 text-slate-800 font-receipt text-xs sm:text-[13px] leading-relaxed relative overflow-hidden";
+      }
+
+      // Populare date document
+      document.getElementById("r-company").textContent = doc.company;
+      const cuiEl = document.getElementById("key-cui");
+      cuiEl.textContent = doc.cui;
+      if (doc.cui === "LIPSĂ CUI") {
+        cuiEl.classList.add("text-rose-600", "bg-rose-50");
+      } else {
+        cuiEl.classList.remove("text-rose-600", "bg-rose-50");
+      }
+      document.getElementById("r-reg").textContent = doc.reg;
+      document.getElementById("r-address").textContent = doc.address;
+      document.getElementById("r-doc-type").textContent = doc.docType;
+
+      // Client (doar la Facturi)
+      const clientBox = document.getElementById("r-client-box");
+      if (doc.kind === "INVOICE" && doc.clientName) {
+        clientBox.classList.remove("hidden");
+        document.getElementById("r-client-name").textContent = doc.clientName;
+        document.getElementById("r-client-cui").textContent = doc.clientCui;
+      } else {
+        clientBox.classList.add("hidden");
+      }
+
+      // Notă reconciliere casă (Capitolul 4)
+      const recNote = document.getElementById("r-reconciliation-note");
+      if (doc.reconciliationNote) {
+        recNote.classList.remove("hidden");
+        recNote.textContent = doc.reconciliationNote;
+      } else {
+        recNote.classList.add("hidden");
+      }
+
+      // Produse
+      document.getElementById("r-items").innerHTML = doc.items
+        .map(
+          (item) => `
+          <div>
+            <div class="flex justify-between font-medium text-slate-800 gap-2">
+              <span>${item.name}</span>
+              <span class="shrink-0">${formatMoneyRO(item.total)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 flex justify-between">
+              <span>${item.qty} LEI</span>
+              <span>TVA ${item.vatRate}%</span>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      document.getElementById("key-total").textContent = `${formatMoneyRO(doc.total)} LEI`;
+      document.getElementById("r-vat-breakdown").innerHTML = doc.vatBreakdown
+        .map((line) => `<div>${line}</div>`)
+        .join("");
+      document.getElementById("r-payment").textContent = doc.payment;
+      document.getElementById("key-date").textContent = doc.date;
+      document.getElementById("r-time").textContent = doc.time;
+      document.getElementById("r-secondary-label").textContent = doc.secondaryLabel;
+      document.getElementById("r-bon-nr").textContent = doc.bonNr;
+      document.getElementById("r-z-label").textContent = doc.zLabel;
+      document.getElementById("key-z").textContent = doc.zNumber;
+      document.getElementById("r-amef").textContent = doc.amef || "DB00948210";
+      document.getElementById("r-barcode-text").textContent = doc.barcode || "5941234009821";
+
+      // Resetare marker & UI formular
+      clearMarker();
+      feedbackBox.classList.add("hidden");
+      document.getElementById("btn-next-doc").classList.add("hidden");
+      document.getElementById("btn-reject-doc").disabled = doc.processed;
+      document.getElementById("btn-submit").disabled = doc.processed;
+
+      const statusBadge = document.getElementById("doc-status-badge");
+      if (doc.processed) {
+        applyVisualStamp(doc.userStamped || "ÎNREGISTRAT");
+        statusBadge.textContent = doc.userStamped === "RESPINS" ? "Respins la Audit" : "Înregistrat";
+        statusBadge.className =
+          doc.userStamped === "RESPINS"
+            ? "px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800"
+            : "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
+
+        document.getElementById("input-date").value = doc.date;
+        document.getElementById("input-z").value = doc.zNumber;
+        document.getElementById("input-total").value = formatMoneyRO(doc.total);
+        document.getElementById("input-vat").value = doc.vatLabel;
+        const payRadio = document.querySelector(`input[name="payment-type"][value="${doc.payment}"]`);
+        if (payRadio) payRadio.checked = true;
+        const decRadio = document.querySelector(`input[name="audit-decision"][value="${doc.expectedDecision}"]`);
+        if (decRadio) decRadio.checked = true;
+      } else {
+        stampOverlay.classList.add("hidden");
+        statusBadge.textContent = "De verificat";
+        statusBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800";
+
+        document.getElementById("input-date").value = "";
+        document.getElementById("input-z").value = "";
+        document.getElementById("input-total").value = "";
+        document.getElementById("input-vat").value = "19%";
+        const defaultPay = document.querySelector('input[name="payment-type"][value="NUMERAR"]');
+        if (defaultPay) defaultPay.checked = true;
+        const defaultDec = document.querySelector('input[name="audit-decision"][value="DEDUCTIBIL"]');
+        if (defaultDec) defaultDec.checked = true;
+      }
+
+      renderDocSelector();
+      setTimeout(resizeCanvas, 20);
+    }
+
+    function applyVisualStamp(typeText) {
+      stampOverlay.textContent = typeText;
+      stampOverlay.classList.remove(
+        "hidden",
+        "stamp-anim",
+        "border-emerald-600", "text-emerald-600",
+        "border-rose-600", "text-rose-600",
+        "border-amber-600", "text-amber-600"
+      );
+
+      if (typeText === "RESPINS") {
+        stampOverlay.classList.add("border-rose-600", "text-rose-600");
+      } else if (typeText === "NEDEDUCTIBIL") {
+        stampOverlay.classList.add("border-amber-600", "text-amber-600");
+      } else {
+        stampOverlay.classList.add("border-emerald-600", "text-emerald-600");
+      }
+
+      // Repornire animație & sunet ștampilă
+      void stampOverlay.offsetWidth;
+      stampOverlay.classList.add("stamp-anim");
+      playSound("stamp");
+    }
+
+    // =========================================================================
+    // 6. VALIDARE FORMULAR & PROGRESIE CAPITOLE
+    // =========================================================================
+    function processDocumentSubmission(forcedDecision = null) {
+      const doc = getCurrentDoc();
+
+      if (doc.processed) {
+        showFeedback("Acest document a fost deja auditat și înregistrat!", "info");
+        return;
+      }
+
+      const userDate = normalizeDate(document.getElementById("input-date").value);
+      const userZ = document.getElementById("input-z").value.trim().toUpperCase();
+      const userTotal = parseMoneyInput(document.getElementById("input-total").value);
+      const userVat = document.getElementById("input-vat").value;
+      const userPayment = document.querySelector('input[name="payment-type"]:checked').value;
+      const userDecision = forcedDecision || document.querySelector('input[name="audit-decision"]:checked').value;
+
+      if (forcedDecision) {
+        const decRadio = document.querySelector(`input[name="audit-decision"][value="${forcedDecision}"]`);
+        if (decRadio) decRadio.checked = true;
+      }
+
+      const errors = [];
+
+      // 1. Verificare Data
+      if (!userDate) {
+        errors.push("Completează <strong>Data documentului</strong>.");
+      } else if (userDate !== doc.date && userDate !== doc.date.replace(/^0/, "")) {
+        errors.push(`Data introdusă (<code>${userDate}</code>) nu corespunde cu data de pe act (<code>${doc.date}</code>).`);
+      }
+
+      // 2. Verificare Nr. Z / Factură
+      const normUserZ = userZ.replace(/^0+/, "");
+      const normDocZ = doc.zNumber.toUpperCase().replace(/^0+/, "");
+      if (!userZ) {
+        errors.push("Completează <strong>Numărul Raportului Z / Facturii</strong>.");
+      } else if (normUserZ !== normDocZ) {
+        errors.push(`Numărul documentului (<code>${userZ}</code>) diferă de cel tipărit (<code>${doc.zNumber}</code>).`);
+      }
+
+      // 3. Verificare Total
+      if (isNaN(userTotal)) {
+        errors.push("Introdu o <strong>Valoare Totală</strong> validă în LEI.");
+      } else if (Math.abs(userTotal - doc.total) > 0.01) {
+        errors.push(`Totalul introdus (<code>${formatMoneyRO(userTotal)} LEI</code>) nu bate cu totalul tipărit (<code>${formatMoneyRO(doc.total)} LEI</code>).`);
+      }
+
+      // 4. Verificare Cotă TVA & Plată (pentru documentele valide)
+      if (doc.expectedDecision === "DEDUCTIBIL" && userDecision === "DEDUCTIBIL") {
+        if (userVat !== doc.vatLabel) {
+          errors.push(`Verifică cota de TVA de pe document: pe act apare <strong>${doc.vatLabel}</strong>.`);
+        }
+        if (userPayment !== doc.payment) {
+          errors.push(`Modalitatea de plată de pe document este <strong>${doc.payment}</strong>.`);
+        }
+      }
+
+      // 5. Verificare Decizie Fiscală (Deductibil / Nedeductibil / Respins)
+      if (userDecision !== doc.expectedDecision) {
+        const customHint = doc.hintReason
+          ? doc.hintReason
+          : `Acest document este valid și aferent firmei, deci trebuie marcat ca <strong>${doc.expectedDecision}</strong>.`;
+        errors.push(`<strong>Decizie fiscală greșită:</strong> ${customHint}`);
+      }
+
+      if (errors.length > 0) {
+        streak = 0;
+        updateHeaderStats();
+        playSound("error");
+        showFeedback(
+          `<div class="font-bold mb-1">⚠️ Audit nevalidat — corectează următoarele:</div><ul class="list-disc pl-4 space-y-1">${errors
+            .map((err) => `<li>${err}</li>`)
+            .join("")}</ul>`,
+          "error"
+        );
+        return;
+      }
+
+      // SUCCES!
+      doc.processed = true;
+      doc.userStamped = userDecision === "RESPINS" ? "RESPINS" : userDecision === "NEDEDUCTIBIL" ? "NEDEDUCTIBIL" : "ÎNREGISTRAT";
+      document.getElementById("btn-reject-doc").disabled = true;
+      document.getElementById("btn-submit").disabled = true;
+
+      streak++;
+      const markerBonus = highlightedKeys.size * 5;
+      const streakBonus = streak >= 3 ? 15 : 0;
+      const gainedXP = 30 + markerBonus + streakBonus;
+      xp += gainedXP;
+
+      if (gameMode === "FREE") {
+        salary += randInt(140, 220);
+      }
+
+      applyVisualStamp(doc.userStamped);
+      updateHeaderStats();
+      showXPToast(`+${gainedXP} XP • Serie 🔥 ${streak}!`, "bg-indigo-600");
+
+      // Adăugare în Registrul Contabil
+      ledgerEntries.unshift({
+        crt: ledgerEntries.length + 1,
+        chapterLabel: gameMode === "FREE" ? "Mod Liber" : `Cap. ${sagaChapters[currentChapterIndex].id}`,
+        date: doc.date,
+        company: doc.company,
+        zNumber: doc.zNumber,
+        decision: doc.userStamped,
+        total: doc.total
+      });
+      renderLedger();
+      renderDocSelector();
+
+      const statusBadge = document.getElementById("doc-status-badge");
+      statusBadge.textContent = doc.userStamped;
+      statusBadge.className =
+        doc.userStamped === "RESPINS"
+          ? "px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800"
+          : "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
+
+      showFeedback(
+        `✅ <strong>Document auditat corect (+${gainedXP} XP)!</strong> Status aplicat: <strong>${doc.userStamped}</strong>.`,
+        "success"
+      );
+
+      if (gameMode === "SAGA") {
+        renderChaptersMap();
+        const currentChap = sagaChapters[currentChapterIndex];
+        const allDone = currentChap.docs.every((d) => d.processed);
+
+        if (allDone) {
+          if (anafTimerInterval) {
+            clearInterval(anafTimerInterval);
+            anafTimerInterval = null;
+          }
+          handleChapterCompleted(currentChap);
+        } else {
+          const nextUnprocessedIdx = currentChap.docs.findIndex((d) => !d.processed);
+          if (nextUnprocessedIdx !== -1) {
+            const btnNext = document.getElementById("btn-next-doc");
+            btnNext.classList.remove("hidden");
+            btnNext.onclick = () => {
+              currentDocIndex = nextUnprocessedIdx;
+              loadCurrentDocument();
+            };
+          }
+        }
+      } else {
+        const btnNext = document.getElementById("btn-next-doc");
+        btnNext.classList.remove("hidden");
+        btnNext.onclick = () => {
+          generateRandomFreePlayDoc();
+        };
+      }
+    }
+
+    document.getElementById("accounting-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      processDocumentSubmission(null);
+    });
+
+    document.getElementById("btn-reject-doc").addEventListener("click", () => {
+      processDocumentSubmission("RESPINS");
+    });
+
+    function handleChapterCompleted(completedChap) {
+      salary += completedChap.salaryReward;
+      const isLastChapter = completedChap.id === sagaChapters.length;
+      const replayModalBtn = document.getElementById("btn-modal-replay");
+
+      if (!isLastChapter) {
+        const nextChap = sagaChapters[currentChapterIndex + 1];
+        if (unlockedChapter < nextChap.id) {
+          unlockedChapter = nextChap.id;
+        }
+        currentRank = nextChap.rankTitle;
+        updateHeaderStats();
+        renderChaptersMap();
+
+        replayModalBtn.classList.add("hidden");
+        document.getElementById("modal-icon").textContent = "🎉";
+        document.getElementById("modal-subtitle").textContent = `${completedChap.shortTitle} Finalizat!`;
+        document.getElementById("modal-title").textContent = `Promovare: ${nextChap.rankTitle}!`;
+        document.getElementById("modal-desc").textContent = `Ai închis cu succes toate documentele din ${completedChap.shortTitle}. Ai primit salariul și ai deblocat următorul nivel din carieră!`;
+        document.getElementById("modal-salary-bonus").textContent = `+${completedChap.salaryReward.toLocaleString("ro-RO")} LEI`;
+        document.getElementById("modal-new-rank").textContent = nextChap.rankTitle;
+        document.getElementById("btn-modal-continue").textContent = `Mergi la ${nextChap.shortTitle} →`;
+        document.getElementById("btn-modal-continue").onclick = () => {
+          document.getElementById("chapter-modal").classList.add("hidden");
+          selectChapter(currentChapterIndex + 1);
+        };
+      } else {
+        currentRank = "Expert Contabil (Diplomă ANAF)";
+        updateHeaderStats();
+        renderChaptersMap();
+
+        replayModalBtn.classList.remove("hidden");
+        document.getElementById("modal-icon").textContent = "🏆";
+        document.getElementById("modal-subtitle").textContent = "FELICITĂRI! AI TERMINAT SAGA!";
+        document.getElementById("modal-title").textContent = "Diplomă: Expert Contabil!";
+        document.getElementById("modal-desc").textContent = "Ai trecut cu brio inclusiv de controlul inopinat ANAF! Acum poți continua în Modul Liber sau poți relua Saga cu numere și sume complet noi.";
+        document.getElementById("modal-salary-bonus").textContent = `+${completedChap.salaryReward.toLocaleString("ro-RO")} LEI`;
+        document.getElementById("modal-new-rank").textContent = "Expert Contabil";
+        document.getElementById("btn-modal-continue").textContent = "Continuă în Modul Liber ♾️";
+        document.getElementById("btn-modal-continue").onclick = () => {
+          document.getElementById("chapter-modal").classList.add("hidden");
+          switchMode("FREE");
+        };
+      }
+
+      setTimeout(() => {
+        playSound("levelup");
+        document.getElementById("chapter-modal").classList.remove("hidden");
+      }, 650);
+    }
+
+    function replaySagaWithNewNumbers() {
+      if (anafTimerInterval) {
+        clearInterval(anafTimerInterval);
+        anafTimerInterval = null;
+      }
+      document.getElementById("chapter-modal").classList.add("hidden");
+      unlockedChapter = 1;
+      currentChapterIndex = 0;
+      currentDocIndex = 0;
+      currentRank = "Stagiar Contabil";
+      generateFreshSagaChapters();
+      updateHeaderStats();
+      switchMode("SAGA");
+      showXPToast("🔄 S-au generat documente și numere noi!", "bg-indigo-600");
+    }
+
+    document.getElementById("btn-replay-saga").addEventListener("click", replaySagaWithNewNumbers);
+    document.getElementById("btn-modal-replay").addEventListener("click", replaySagaWithNewNumbers);
+
+    function showFeedback(html, type) {
+      feedbackBox.classList.remove(
+        "hidden",
+        "bg-rose-50", "text-rose-800", "border-rose-200",
+        "bg-emerald-50", "text-emerald-800", "border-emerald-200",
+        "bg-indigo-50", "text-indigo-800", "border-indigo-200"
+      );
+
+      if (type === "error") {
+        feedbackBox.classList.add("bg-rose-50", "text-rose-800", "border-rose-200");
+      } else if (type === "success") {
+        feedbackBox.classList.add("bg-emerald-50", "text-emerald-800", "border-emerald-200");
+      } else {
+        feedbackBox.classList.add("bg-indigo-50", "text-indigo-800", "border-indigo-200");
+      }
+      feedbackBox.innerHTML = html;
+    }
+
+    function updateHeaderStats() {
+      document.getElementById("rank-label").textContent = currentRank;
+      document.getElementById("salary-label").textContent = `${salary.toLocaleString("ro-RO")} LEI`;
+      document.getElementById("streak-label").textContent = `🔥 ${streak}`;
+      document.getElementById("xp-text").textContent = `${xp} XP`;
+
+      const barPct = Math.min(100, (xp % 200) / 2);
+      document.getElementById("xp-bar").style.width = `${Math.max(12, barPct)}%`;
+    }
+
+    function renderLedger() {
+      if (ledgerEntries.length === 0) return;
+
+      ledgerBody.innerHTML = ledgerEntries
+        .map((entry) => {
+          let badgeClass = "bg-emerald-100 text-emerald-800";
+          if (entry.decision === "RESPINS") badgeClass = "bg-rose-100 text-rose-800";
+          if (entry.decision === "NEDEDUCTIBIL") badgeClass = "bg-amber-100 text-amber-800";
+
+          return `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="py-3 px-4 font-bold text-slate-400">#${entry.crt}</td>
+              <td class="py-3 px-4 text-xs font-bold text-indigo-600">${entry.chapterLabel}</td>
+              <td class="py-3 px-4 font-receipt text-slate-800">${entry.date}</td>
+              <td class="py-3 px-4 font-medium text-slate-800">${entry.company}</td>
+              <td class="py-3 px-4 font-receipt font-bold text-slate-700">${entry.zNumber}</td>
+              <td class="py-3 px-4">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}">${entry.decision}</span>
+              </td>
+              <td class="py-3 px-4 text-right font-receipt font-bold text-slate-900">${formatMoneyRO(entry.total)} LEI</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const validTotal = ledgerEntries
+        .filter((e) => e.decision === "ÎNREGISTRAT")
+        .reduce((sum, e) => sum + e.total, 0);
+      const rejectedCount = ledgerEntries.filter((e) => e.decision !== "ÎNREGISTRAT").length;
+
+      document.getElementById("stat-count").textContent = ledgerEntries.length;
+      document.getElementById("stat-total").innerHTML = `${formatMoneyRO(validTotal)} <span class="text-xs">LEI</span>`;
+      document.getElementById("stat-rejected").textContent = rejectedCount;
+    }
+
+    // =========================================================================
+    // 7. MOD LIBER / ANTRENAMENT INFINIT (100% Procedural)
+    // =========================================================================
+    function generateRandomFreePlayDoc() {
+      const scenarios = [
+        {
+          cat: "Farmacie & Medical",
+          kind: "RECEIPT",
+          docType: "BON FISCAL",
+          company: pickRandom(["SC PHARMA HELP ROMANIA SRL", "SC MEDICA NORD FARM SRL", "SC SANITAS PLUS SRL"]),
+          cui: generateUniqueCUI(),
+          reg: generateRandomReg(),
+          address: "Bd. Magheru Nr. 31, București",
+          vatLabel: "9%",
+          vatRate: 9,
+          expectedDecision: "DEDUCTIBIL",
+          pool: [
+            { name: "TRUSA PRIM AJUTOR AVIZATA", minPrice: 85, maxPrice: 145, minQty: 1, maxQty: 2, vatRate: 9 },
+            { name: "DEZIPFECTANT & CONSUMABILE MEDICALE", minPrice: 28, maxPrice: 54, minQty: 1, maxQty: 3, vatRate: 9 }
+          ]
+        },
+        {
+          cat: "Papetărie & Birou",
+          kind: "INVOICE",
+          docType: "FACTURĂ FISCALĂ (e-Factura)",
+          company: pickRandom(["SC CARTI & BIROTICA ART SRL", "SC PAPETARIA CENTRALA SA", "SC PRINT & OFFICE PRO SRL"]),
+          cui: generateUniqueCUI(),
+          reg: generateRandomReg(),
+          address: "Str. Ștefan cel Mare Nr. 8, Iași",
+          clientName: "FIRMA TA DE ANTRENAMENT SRL",
+          clientCui: `CUI: ${generateUniqueCUI()} • România`,
+          vatLabel: "19%",
+          vatRate: 19,
+          expectedDecision: "DEDUCTIBIL",
+          pool: POOLS.agencyValidItems
+        },
+        {
+          cat: "Bon Fără CUI ⚠️",
+          kind: "RECEIPT",
+          docType: "BON FISCAL",
+          company: pickRandom(["SC NECUNOSCUT COMERT SRL", "SC DUBIOS MARKET SRL", "SC FARA DATE FISCALE SRL"]),
+          cui: "LIPSĂ CUI",
+          reg: " | Fără reg.",
+          address: "Str. Fără Număr",
+          vatLabel: "19%",
+          vatRate: 19,
+          expectedDecision: "RESPINS",
+          hintReason: "Document fără CUI valid -> apasă «Respinge Documentul»!",
+          pool: [
+            { name: "DIVERSE MATERIALE NEIDENTIFICATE", minPrice: 180, maxPrice: 520, minQty: 1, maxQty: 2, vatRate: 19 }
+          ]
+        },
+        {
+          cat: "Cheltuială Personală ⚠️",
+          kind: "RECEIPT",
+          docType: "BON FISCAL (DECONT)",
+          company: pickRandom(["SC CINEMA & POPCORN SRL", "SC FUN PARK ADVENTURE SRL", "SC SNEAKERS & FASHION SRL"]),
+          cui: generateUniqueCUI(),
+          reg: generateRandomReg(),
+          address: "Mall Vitan, București",
+          vatLabel: "19%",
+          vatRate: 19,
+          expectedDecision: "NEDEDUCTIBIL",
+          hintReason: "Cheltuielile personale/de divertisment ale angajaților nu sunt deductibile pe firmă -> marchează NEDEDUCTIBIL!",
+          pool: POOLS.gamingTrapItems
+        }
+      ];
+
+      const tpl = pickRandom(scenarios);
+      const items = buildDynamicItems(tpl.pool, randInt(1, 2), tpl.vatRate);
+      const total = +items.reduce((s, it) => s + it.total, 0).toFixed(2);
+      const newNum = freePlayDocs.length + 1;
+
+      const newDoc = {
+        id: `free-${newNum}`,
+        label: `Antrenament #${newNum} • ${tpl.cat}`,
+        kind: tpl.kind,
+        docType: tpl.docType,
+        company: tpl.company,
+        cui: tpl.cui,
+        reg: tpl.reg,
+        address: tpl.address,
+        clientName: tpl.clientName || null,
+        clientCui: tpl.clientCui || null,
+        date: generateUniqueRandomDate(),
+        time: generateRandomTime(),
+        secondaryLabel: tpl.kind === "INVOICE" ? "TIP DOCUMENT:" : "NR. BON FISCAL:",
+        bonNr: tpl.kind === "INVOICE" ? "e-FACTURA" : String(randInt(10, 899)).padStart(4, "0"),
+        zLabel: tpl.kind === "INVOICE" ? "NR. FACTURĂ:" : "NR. RAPORT Z:",
+        zNumber: tpl.kind === "INVOICE" ? generateUniqueInvoiceNumber("TRN") : generateUniqueZNumber(),
+        amef: generateRandomAMEF(),
+        barcode: generateRandomBarcode(),
+        payment: tpl.kind === "INVOICE" ? "ORDIN DE PLATA" : pickRandom(["NUMERAR", "CARD BANCAR"]),
+        vatLabel: tpl.vatLabel,
+        expectedDecision: tpl.expectedDecision,
+        hintReason: tpl.hintReason || null,
+        items: items,
+        total: total,
+        vatBreakdown: computeVatBreakdown(items),
+        processed: false
+      };
+
+      freePlayDocs.push(newDoc);
+      freePlayDocIndex = freePlayDocs.length - 1;
+      loadCurrentDocument();
+    }
+
+    function switchMode(mode) {
+      gameMode = mode;
+      const tabSaga = document.getElementById("tab-saga");
+      const tabFree = document.getElementById("tab-free");
+      const sagaMap = document.getElementById("saga-map-section");
+      const btnGenFree = document.getElementById("btn-generate-free");
+
+      if (mode === "SAGA") {
+        tabSaga.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition flex items-center gap-1.5";
+        tabFree.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5";
+        sagaMap.classList.remove("hidden");
+        btnGenFree.classList.add("hidden");
+        selectChapter(currentChapterIndex);
+      } else {
+        if (anafTimerInterval) {
+          clearInterval(anafTimerInterval);
+          anafTimerInterval = null;
+        }
+        document.getElementById("anaf-timer-box").classList.add("hidden");
+
+        tabFree.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition flex items-center gap-1.5";
+        tabSaga.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5";
+        sagaMap.classList.add("hidden");
+        btnGenFree.classList.remove("hidden");
+
+        document.getElementById("boss-avatar").textContent = "♾️";
+        document.getElementById("boss-name").textContent = "Mod Liber — Birou de Antrenament Infinit";
+        document.getElementById("chapter-badge").textContent = "Fără limită de timp";
+        document.getElementById("boss-dialogue").textContent = "„Aici poți exersa la infinit pe bonuri fiscale, facturi, cheltuieli nedeductibile și documente cu erori!”";
+
+        if (freePlayDocs.length === 0) {
+          generateRandomFreePlayDoc();
+        } else {
+          loadCurrentDocument();
+        }
+      }
+    }
+
+    document.getElementById("tab-saga").addEventListener("click", () => switchMode("SAGA"));
+    document.getElementById("tab-free").addEventListener("click", () => switchMode("FREE"));
+    document.getElementById("btn-generate-free").addEventListener("click", generateRandomFreePlayDoc);
+
+    // Ghid Help
+    document.getElementById("btn-help").addEventListener("click", () => {
+      document.getElementById("help-box").classList.toggle("hidden");
+    });
+    document.getElementById("btn-close-help").addEventListener("click", () => {
+      document.getElementById("help-box").classList.add("hidden");
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // =========================================================================
+    // 8. CONFIGURARE PWA (MANIFEST DINAMIC + SERVICE WORKER + BUTON INSTALARE)
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function setupPWA() {
+      try {
+        // Iconiță SVG încorporată pentru ecranul de pornire
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="280" fill="#0f172a">S</text></svg>`;
+        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
+
+        const manifest = {
+          name: "Contabil Saga: De la Stagiar la Expert ANAF",
+          short_name: "Contabil Saga",
+          description: "Simulator interactiv de contabilitate, bonuri fiscale, rapoarte Z și audit ANAF.",
+          start_url: "./",
+          display: "standalone",
+          background_color: "#0f172a",
+          theme_color: "#0f172a",
+          orientation: "portrait-primary",
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+            { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const manifestLink = document.createElement("link");
+        manifestLink.rel = "manifest";
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        const appleIcon = document.createElement("link");
+        appleIcon.rel = "apple-touch-icon";
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+
+        // Service Worker minimal pentru a permite instalarea PWA în Chrome/Edge
+        if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (err) {
+        // Ignoră în medii sandbox/iframe
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("btn-trigger-native-install").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-install-app").addEventListener("click", () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(() => {
+          deferredInstallPrompt = null;
+        });
+      } else {
+        document.getElementById("install-modal").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("btn-trigger-native-install").addEventListener("click", () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt = null;
+        document.getElementById("install-modal").classList.add("hidden");
+      }
+    });
+
+    document.getElementById("btn-close-install").addEventListener("click", () => {
+      document.getElementById("install-modal").classList.add("hidden");
+    });
+
+    // Descărcare directă a fișierului HTML complet pe dispozitiv
+    document.getElementById("btn-download-html").addEventListener("click", () => {
+      const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showXPToast("⬇️ Fișierul index.html a fost descărcat!", "bg-sky-600");
+    });
+
+    // Pornire joc cu date generate procedural
+    window.onload = function () {
+      setupPWA();
+      generateFreshSagaChapters();
+      updateHeaderStats();
+      selectChapter(0);
+    };
+  </script>
+</body>
+</html>
